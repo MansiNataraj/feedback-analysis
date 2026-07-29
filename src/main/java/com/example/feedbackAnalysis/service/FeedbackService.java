@@ -1,0 +1,27 @@
+package com.example.feedbackAnalysis.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.example.feedbackAnalysis.entity.Feedback;
+import com.example.feedbackAnalysis.repository.FeedbackRepository;
+
+@Service
+public class FeedbackService {
+
+    private final FeedbackRepository feedbackRepository;
+
+    FeedbackService(FeedbackRepository feedbackRepository){
+        this.feedbackRepository=feedbackRepository;
+    }
+
+    public Feedback saveFeedback(Feedback feedback){
+            return feedbackRepository.save(feedback);
+    }
+
+    public List<Feedback> getAllFeedback(){
+        return feedbackRepository.findAll();
+    }
+
+}
