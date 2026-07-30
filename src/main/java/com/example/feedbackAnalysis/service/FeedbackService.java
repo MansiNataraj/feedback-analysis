@@ -12,12 +12,16 @@ public class FeedbackService {
 
     private final FeedbackRepository feedbackRepository;
 
-    FeedbackService(FeedbackRepository feedbackRepository){
+    public FeedbackService(FeedbackRepository feedbackRepository){
         this.feedbackRepository=feedbackRepository;
     }
 
     public Feedback saveFeedback(Feedback feedback){
             return feedbackRepository.save(feedback);
+    }
+
+    public List<Feedback> saveFeedbacks(List<Feedback> feedbacks){
+        return feedbackRepository.saveAll(feedbacks);
     }
 
     public List<Feedback> getAllFeedback(){
