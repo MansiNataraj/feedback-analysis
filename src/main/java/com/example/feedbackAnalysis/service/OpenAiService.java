@@ -34,6 +34,47 @@ public class OpenAiService {
     }
 
     /**
+     * Takes a list of already-analysed feedback (for a chosen date range)
+     * and asks the model to write one short, easy-to-read paragraph
+     * summarizing it - main themes, overall mood, anything urgent.
+     * This is plain text meant to be shown directly on a page (not a file).
+     */
+    public String generateSummary(java.util.List<FeedbackAnalysis> analyses) {
+        if (analyses.isEmpty()) {
+            return "There is no feedback in the selected date range.";
+        }
+
+        // Build a simple bullet-point list out of the analysed feedback,
+        // one line per item, so the model has something to summarize.
+        StringBuilder feedbackList = new StringBuilder();
+        for (FeedbackAnalysis analysis : analyses) {
+            feedbackList.append("- Theme: ").append(analysis.getTheme())
+                    .append(" | Category: ").append(analysis.getCategory())
+                    .append(" | Sentiment: ").append(analysis.getSentiment())
+                    .append(" | Urgency: ").append(analysis.getUrgency())
+                    .append(" | Reason: ").append(analysis.getReasoning())
+                    .append("\n");
+        }
+
+        String instructions = """
+                You are a helpful assistant that writes a short summary for a
+                business owner based on a list of already-classified customer
+                feedback.
+                Write one short paragraph (3-5 sentences) covering:
+                - the main themes/topics that came up
+                - the overall sentiment (mostly positive, negative, mixed, etc.)
+                - anything marked HIGH urgency that needs attention
+                Keep the language simple and non-technical.
+                """;
+
+        return chatClient.prompt()
+                .system(instructions)
+                .user(feedbackList.toString())
+                .call()
+                .content();
+    }
+
+    /**
      * Sends a single feedback message to the model using the classification
      * prompt and maps the JSON response into a FeedbackAnalysis entity.
      * Note: the returned entity does not have its Feedback association set;
