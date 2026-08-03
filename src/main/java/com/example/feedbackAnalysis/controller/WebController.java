@@ -21,6 +21,7 @@ import com.example.feedbackAnalysis.dto.DashboardResponse;
 import com.example.feedbackAnalysis.entity.Feedback;
 import com.example.feedbackAnalysis.entity.FeedbackAnalysis;
 import com.example.feedbackAnalysis.enums.Category;
+import com.example.feedbackAnalysis.exception.AiServiceException;
 import com.example.feedbackAnalysis.exception.InvalidCsvException;
 import com.example.feedbackAnalysis.service.CsvReaderService;
 import com.example.feedbackAnalysis.service.CsvValidationService;
@@ -29,6 +30,7 @@ import com.example.feedbackAnalysis.service.FeedbackProcessingService;
 import com.example.feedbackAnalysis.service.FeedbackService;
 import com.example.feedbackAnalysis.service.OpenAiService;
 import com.example.feedbackAnalysis.service.PieChartService;
+import com.example.feedbackAnalysis.service.ServerStartupInfo;
 
 /**
  * This controller is different from FeedbackController: instead of
@@ -45,19 +47,22 @@ public class WebController {
     private final OpenAiService openAiService;
     private final CsvValidationService csvValidationService;
     private final CsvReaderService csvReaderService;
+    private final ServerStartupInfo serverStartupInfo;
 
     public WebController(FeedbackService feedbackService,
                           FeedbackProcessingService feedbackProcessingService,
                           FeedbackAnalysisService feedbackAnalysisService,
                           OpenAiService openAiService,
                           CsvValidationService csvValidationService,
-                          CsvReaderService csvReaderService) {
+                          CsvReaderService csvReaderService,
+                          ServerStartupInfo serverStartupInfo) {
         this.feedbackService = feedbackService;
         this.feedbackProcessingService = feedbackProcessingService;
         this.feedbackAnalysisService = feedbackAnalysisService;
         this.openAiService = openAiService;
         this.csvValidationService = csvValidationService;
         this.csvReaderService = csvReaderService;
+        this.serverStartupInfo = serverStartupInfo;
     }
 
     // There's no separate home page anymore - a sidebar (see
@@ -71,20 +76,43 @@ public class WebController {
 
     // ---------- SUBMIT PAGE ----------
 
+    // The longest a single feedback message is allowed to be. This
+    // keeps the CSV upload path and the single-message form consistent
+    // with each other, and avoids sending huge amounts of text to the
+    // AI in one go.
+    private static final int MAX_MESSAGE_LENGTH = 2000;
+
     @GetMapping("/submit")
     public String submitPage(Model model) {
         // How many feedback rows are still waiting to be analysed.
         // The "Start Analysis" button is only enabled when this is > 0.
-        int unprocessedCount = feedbackService.getUnproccesedFeedbacks().size();
+        int unprocessedCount = feedbackService.getUnprocessedFeedbacks().size();
         model.addAttribute("unprocessedCount", unprocessedCount);
+        model.addAttribute("serverStartedAt", serverStartupInfo.getStartedAt());
         return "submit";
     }
 
     // Handles the "submit one feedback message" form.
+    // The HTML form already has a "required" attribute on the
+    // textarea, but that only stops a normal click in a browser - it
+    // doesn't stop someone submitting the form some other way with an
+    // empty or whitespace-only message. So we check again here, on
+    // the server, which can't be skipped.
     @PostMapping("/submit/feedback")
     public String submitOneFeedback(@RequestParam String message, RedirectAttributes redirectAttributes) {
+        if (message == null || message.trim().isEmpty()) {
+            redirectAttributes.addFlashAttribute("message", "Feedback message cannot be empty.");
+            return "redirect:/submit";
+        }
+
+        if (message.trim().length() > MAX_MESSAGE_LENGTH) {
+            redirectAttributes.addFlashAttribute("message",
+                    "Feedback message is too long (max " + MAX_MESSAGE_LENGTH + " characters).");
+            return "redirect:/submit";
+        }
+
         Feedback feedback = new Feedback();
-        feedback.setMessage(message);
+        feedback.setMessage(message.trim());
         feedbackService.saveFeedback(feedback);
 
         redirectAttributes.addFlashAttribute("message", "Feedback submitted.");
@@ -108,8 +136,16 @@ public class WebController {
     // Handles the "Start Analysis" button.
     @PostMapping("/submit/analyze")
     public String startAnalysis(RedirectAttributes redirectAttributes) {
-        feedbackProcessingService.processBatch();
-        redirectAttributes.addFlashAttribute("message", "Analysis complete.");
+        try {
+            feedbackProcessingService.processBatch();
+            redirectAttributes.addFlashAttribute("message", "Analysis complete.");
+        } catch (AiServiceException e) {
+            // If the AI call fails partway through (e.g. a bad API
+            // key), we stop and show a clear message instead of
+            // letting the error crash the page. Whatever feedback was
+            // already analysed before the failure is still saved.
+            redirectAttributes.addFlashAttribute("message", "Analysis failed: " + e.getMessage());
+        }
         return "redirect:/submit";
     }
 
@@ -151,8 +187,21 @@ public class WebController {
         DashboardResponse dashboard = feedbackAnalysisService.getDashboard(rangeStart, rangeEnd);
 
         // The written summary paragraph, based on the same date range.
+        // If the AI call fails for any reason (bad API key, OpenAI is
+        // down, etc.), we don't want the WHOLE analytics page to
+        // break - the charts and table below still have nothing to do
+        // with this call, so they should still show up fine. We just
+        // show a plain message in place of the summary instead.
         List<FeedbackAnalysis> analysesInRange = feedbackAnalysisService.getFeedbackBetweenDates(rangeStart, rangeEnd);
-        String summary = openAiService.generateSummary(analysesInRange);
+        String summary;
+        try {
+            summary = openAiService.generateSummary(analysesInRange);
+        } catch (AiServiceException e) {
+            summary = e.getMessage();
+        }
+
+        // The themes that show up most often in this date range.
+        List<Map.Entry<String, Integer>> topThemes = feedbackAnalysisService.getTopThemes(analysesInRange, 5);
 
         // The paged list of recently analysed feedback, shown at the bottom.
         Page<FeedbackAnalysis> recentPage = feedbackAnalysisService.getRecentAnalysedFeedback(page, size);
@@ -170,6 +219,7 @@ public class WebController {
         model.addAttribute("rangeEnd", rangeEnd);
         model.addAttribute("dashboard", dashboard);
         model.addAttribute("summary", summary);
+        model.addAttribute("topThemes", topThemes);
         model.addAttribute("recentPage", recentPage);
         model.addAttribute("page", page);
         model.addAttribute("size", size);
@@ -205,6 +255,7 @@ public class WebController {
         model.addAttribute("sentimentColors", sentimentColors);
         model.addAttribute("urgencyColors", urgencyColors);
         model.addAttribute("categoryColors", categoryColors);
+        model.addAttribute("serverStartedAt", serverStartupInfo.getStartedAt());
 
         return "analytics";
     }

@@ -64,7 +64,43 @@ public class FeedbackAnalysisPrompt {
               "theme": "...",
               "reasoning": "..."
             }
+
+            Here are a few worked examples, so you can see exactly how a
+            message should be classified:
+
+            Example 1
+            Message: "I was charged twice for my subscription this month and need a refund."
+            Response:
+            {
+              "category": "BILLING",
+              "sentiment": "NEGATIVE",
+              "urgency": "HIGH",
+              "theme": "Duplicate charge",
+              "reasoning": "The customer was billed twice and is asking for money back, which is a billing problem that needs quick attention."
+            }
+
+            Example 2
+            Message: "Loved the new onboarding flow, super easy to set up my account."
+            Response:
+            {
+              "category": "UI/UX",
+              "sentiment": "POSITIVE",
+              "urgency": "LOW",
+              "theme": "Onboarding experience",
+              "reasoning": "The customer is praising how easy the setup screens were to use, which is positive feedback about the interface."
+            }
+
+            Example 3
+            Message: "Can you tell me what plans are available for a team of 10 people?"
+            Response:
+            {
+              "category": "GENERAL_INQUIRY",
+              "sentiment": "NEUTRAL",
+              "urgency": "LOW",
+              "theme": "Team plan pricing question",
+              "reasoning": "The customer is simply asking for information and has not reported a problem, so there is no urgency."
+            }
             """;
-        
+
     }
 }

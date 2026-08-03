@@ -43,5 +43,37 @@
     });
 </script>
 
+<!--
+    "th:inline=javascript" lets us safely drop a server-side value
+    straight into a <script> tag using /*[[...]]*/. Here it writes the
+    exact moment the server started, as a plain number, into the
+    "serverStartedAtOnLoad" variable below.
+-->
+<script th:inline="javascript">
+    var serverStartedAtOnLoad = /*[[${serverStartedAt}]]*/ 0;
+
+    // Every 5 seconds, quietly ask the server "when did you start?"
+    // If the answer is different from the value we got when THIS page
+    // first loaded, the server must have been restarted while this
+    // tab was sitting open - so we send the tab back to the Submit
+    // Feedback page, which is the page we always want to start from.
+    setInterval(function () {
+        fetch("/system/startup-time")
+            .then(function (response) {
+                return response.text();
+            })
+            .then(function (currentStartedAt) {
+                if (currentStartedAt !== String(serverStartedAtOnLoad)) {
+                    window.location.href = "/submit";
+                }
+            })
+            .catch(function () {
+                // The server is probably in the middle of restarting
+                // right now (so the request failed) - just try again
+                // on the next check instead of doing anything drastic.
+            });
+    }, 5000);
+</script>
+
 </body>
 </html>

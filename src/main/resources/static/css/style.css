@@ -132,6 +132,24 @@ button:disabled {
 /* The only <img> tags in this app are the pie chart pictures - see
    the ".chart-box img" rule further down for how those are styled. */
 
+.text-muted {
+    color: var(--text-muted);
+}
+
+/* The "Recurring Themes" list on the analytics dashboard. */
+.theme-list {
+    margin: 0 0 20px 0;
+    padding-left: 22px;
+}
+
+.theme-list li {
+    padding: 3px 0;
+}
+
+.theme-count {
+    color: var(--text-muted);
+}
+
 /* ============================================================
    OVERALL PAGE LAYOUT - sidebar on the left, content on the right
    ============================================================ */

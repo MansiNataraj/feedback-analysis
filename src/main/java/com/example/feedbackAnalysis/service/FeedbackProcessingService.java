@@ -46,7 +46,7 @@ public class FeedbackProcessingService {
     private int batchSize;
 
     public List<Feedback> createBatch(){
-        List<Feedback> feedbacks=feedbackService.getUnproccesedFeedbacks();
+        List<Feedback> feedbacks=feedbackService.getUnprocessedFeedbacks();
         List<Feedback> batch;
         if(batchSize>feedbacks.size()){
             batch=feedbacks;

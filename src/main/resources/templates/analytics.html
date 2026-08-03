@@ -112,6 +112,24 @@
         </p>
 
         <!--
+            Themes that came up more than once in this date range,
+            biggest first. See FeedbackAnalysisService.getTopThemes()
+            for how these are counted - it's a simple exact-text match
+            (ignoring upper/lower case), not smart clustering, but it's
+            enough to spot the same problem being reported repeatedly.
+        -->
+        <h3>Recurring Themes</h3>
+        <ol th:if="${not #lists.isEmpty(topThemes)}" class="theme-list">
+            <li th:each="entry : ${topThemes}">
+                <span th:text="${entry.key}"></span>
+                <span class="theme-count" th:text="'(' + ${entry.value} + ')'"></span>
+            </li>
+        </ol>
+        <p th:if="${#lists.isEmpty(topThemes)}" class="text-muted">
+            No recurring themes yet for this date range.
+        </p>
+
+        <!--
             "chart-row" (defined in style.css) lays these three boxes out
             side by side instead of stacked on top of each other.
 

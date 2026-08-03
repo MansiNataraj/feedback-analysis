@@ -3,6 +3,9 @@ package com.example.feedbackAnalysis.service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -94,6 +97,56 @@ public class FeedbackAnalysisService {
         dashboard.setUrgencyCounts(urgencyCounts);
 
         return dashboard;
+    }
+
+    // Finds the themes that keep coming up across many feedback items,
+    // instead of just listing every theme once per item.
+    //
+    // The AI gives each piece of feedback its own short theme phrase
+    // (e.g. "Login failure"). Two people might report the exact same
+    // problem, and as long as the AI wrote the theme the exact same
+    // way (ignoring lower/upper case), we count them as the same
+    // recurring theme here. This is a simple, exact-text match - it
+    // won't notice that "Login failure" and "Can't log in" are really
+    // the same issue, but it's easy to understand and works well when
+    // the AI is consistent about how it phrases a theme.
+    public List<Map.Entry<String, Integer>> getTopThemes(List<FeedbackAnalysis> analyses, int limit) {
+        Map<String, Integer> themeCounts = new HashMap<>();
+
+        // Remembers how the theme was ORIGINALLY written the first
+        // time we saw it (e.g. "Login Issue"), so the final list still
+        // reads like a normal sentence instead of all-lowercase.
+        Map<String, String> originalSpelling = new HashMap<>();
+
+        for (FeedbackAnalysis analysis : analyses) {
+            String theme = analysis.getTheme();
+            if (theme == null || theme.trim().isEmpty()) {
+                continue;
+            }
+
+            String trimmedTheme = theme.trim();
+
+            // Normalize case so "Login Issue" and "login issue" count
+            // as the same theme.
+            String key = trimmedTheme.toLowerCase();
+            themeCounts.put(key, themeCounts.getOrDefault(key, 0) + 1);
+            originalSpelling.putIfAbsent(key, trimmedTheme);
+        }
+
+        // Copy the counts into a plain list so we can sort it by count,
+        // biggest first, using the original spelling as the label.
+        List<Map.Entry<String, Integer>> sortedThemes = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : themeCounts.entrySet()) {
+            String label = originalSpelling.get(entry.getKey());
+            sortedThemes.add(Map.entry(label, entry.getValue()));
+        }
+        sortedThemes.sort(Comparator.comparing(Map.Entry<String, Integer>::getValue).reversed());
+
+        if (sortedThemes.size() > limit) {
+            sortedThemes = sortedThemes.subList(0, limit);
+        }
+
+        return sortedThemes;
     }
 
     // Gets one "page" of the most recently analysed feedback.

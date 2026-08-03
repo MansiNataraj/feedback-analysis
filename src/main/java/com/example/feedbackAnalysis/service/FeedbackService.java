@@ -28,7 +28,7 @@ public class FeedbackService {
         return feedbackRepository.findAll();
     }
 
-    public List<Feedback> getUnproccesedFeedbacks(){
+    public List<Feedback> getUnprocessedFeedbacks(){
         return feedbackRepository.getUnprocessedFeedbacks();
     }
 }

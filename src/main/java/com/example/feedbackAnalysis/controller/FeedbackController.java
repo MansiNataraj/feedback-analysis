@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.feedbackAnalysis.dto.DashboardResponse;
 import com.example.feedbackAnalysis.entity.Feedback;
 import com.example.feedbackAnalysis.entity.FeedbackAnalysis;
+import com.example.feedbackAnalysis.exception.AiServiceException;
 import com.example.feedbackAnalysis.service.FeedbackAnalysisService;
 import com.example.feedbackAnalysis.service.FeedbackProcessingService;
 import com.example.feedbackAnalysis.service.FeedbackService;
@@ -52,13 +53,21 @@ public class FeedbackController {
     
     @PostMapping("/process")
     public String processFeedback() {
-        feedbackProcessingService.processBatch();
-        return "Feedback processing completed";
+        try {
+            feedbackProcessingService.processBatch();
+            return "Feedback processing completed";
+        } catch (AiServiceException e) {
+            return "Feedback processing failed: " + e.getMessage();
+        }
     }
 
     @PostMapping("/call")
     public String getResponse() {
-        return openAiService.getResponse("what is sentiment analysis, explain in one sentence");
+        try {
+            return openAiService.getResponse("what is sentiment analysis, explain in one sentence");
+        } catch (AiServiceException e) {
+            return e.getMessage();
+        }
     }
 
     // 1) Get every feedback that has already been analysed by the AI.
@@ -85,7 +94,11 @@ public class FeedbackController {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         List<FeedbackAnalysis> analyses = feedbackAnalysisService.getFeedbackBetweenDates(from, to);
-        return openAiService.generateSummary(analyses);
+        try {
+            return openAiService.generateSummary(analyses);
+        } catch (AiServiceException e) {
+            return e.getMessage();
+        }
     }
 
 }

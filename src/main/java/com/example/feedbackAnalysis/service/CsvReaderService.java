@@ -19,6 +19,10 @@ import com.example.feedbackAnalysis.exception.InvalidCsvException;
 @Service
 public class CsvReaderService {
 
+    // Keep this the same as WebController.MAX_MESSAGE_LENGTH, so a row
+    // in a CSV file follows the same rule as typing a message by hand.
+    private static final int MAX_MESSAGE_LENGTH = 2000;
+
     public List<Feedback> csvReader(MultipartFile file) {
 
         List<Feedback> feedbacks = new ArrayList<>();
@@ -42,6 +46,10 @@ public class CsvReaderService {
 
                 if(message==null||message.trim().isEmpty()){
                     throw new InvalidCsvException("Row "+ record.getRecordNumber()+": message is empty");
+                }
+
+                if(message.trim().length() > MAX_MESSAGE_LENGTH){
+                    throw new InvalidCsvException("Row "+ record.getRecordNumber()+": message is too long (max "+MAX_MESSAGE_LENGTH+" characters)");
                 }
 
                 LocalDateTime feedbackDate = null;

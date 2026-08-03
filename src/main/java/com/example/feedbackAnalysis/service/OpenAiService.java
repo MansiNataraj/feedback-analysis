@@ -1,5 +1,7 @@
 package com.example.feedbackAnalysis.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
@@ -8,6 +10,7 @@ import com.example.feedbackAnalysis.entity.FeedbackAnalysis;
 import com.example.feedbackAnalysis.enums.Category;
 import com.example.feedbackAnalysis.enums.Sentiment;
 import com.example.feedbackAnalysis.enums.Urgency;
+import com.example.feedbackAnalysis.exception.AiServiceException;
 import com.example.feedbackAnalysis.prompt.FeedbackAnalysisPrompt;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -15,11 +18,27 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Service
 public class OpenAiService {
 
+    // A logger just prints messages to the terminal where the app is
+    // running. We use it below to print the REAL, technical error
+    // whenever an AI call fails, so it's easy to find the actual
+    // cause - even though the user on the page only ever sees the
+    // plain AiServiceException message.
+    private static final Logger log = LoggerFactory.getLogger(OpenAiService.class);
+
     private final ChatClient chatClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final String systemPrompt = new FeedbackAnalysisPrompt().getPrompt();
 
     public OpenAiService(ChatClient.Builder builder) {
+        // We would normally set temperature=0 here to make the AI's
+        // answers as consistent as possible (same feedback -> same
+        // classification every time). However, the model this project
+        // is using does not allow changing temperature at all - it
+        // only supports its own default (1) and rejects any other
+        // value with an error. So we simply use the model's default
+        // settings instead. Consistency is still helped by the
+        // detailed prompt and few-shot examples in
+        // FeedbackAnalysisPrompt, just not by this setting.
         this.chatClient = builder.build();
     }
 
@@ -27,10 +46,15 @@ public class OpenAiService {
      * Simple passthrough call, used for quick manual testing (e.g. /feedback/call).
      */
     public String getResponse(String message) {
-        return chatClient.prompt()
-                .user(message)
-                .call()
-                .content();
+        try {
+            return chatClient.prompt()
+                    .user(message)
+                    .call()
+                    .content();
+        } catch (Exception e) {
+            log.error("OpenAI call failed in getResponse()", e);
+            throw new AiServiceException("Could not reach the AI service. Please check your OPENAI_API_KEY in .env and try again.", e);
+        }
     }
 
     /**
@@ -67,11 +91,16 @@ public class OpenAiService {
                 Keep the language simple and non-technical.
                 """;
 
-        return chatClient.prompt()
-                .system(instructions)
-                .user(feedbackList.toString())
-                .call()
-                .content();
+        try {
+            return chatClient.prompt()
+                    .system(instructions)
+                    .user(feedbackList.toString())
+                    .call()
+                    .content();
+        } catch (Exception e) {
+            log.error("OpenAI call failed in generateSummary()", e);
+            throw new AiServiceException("Could not generate the AI summary right now (the AI service could not be reached).", e);
+        }
     }
 
     /**
@@ -81,11 +110,17 @@ public class OpenAiService {
      * the caller is responsible for that.
      */
     public FeedbackAnalysis analyzeFeedback(Feedback feedback) {
-        String rawResponse = chatClient.prompt()
-                .system(systemPrompt)
-                .user(feedback.getMessage())
-                .call()
-                .content();
+        String rawResponse;
+        try {
+            rawResponse = chatClient.prompt()
+                    .system(systemPrompt)
+                    .user(feedback.getMessage())
+                    .call()
+                    .content();
+        } catch (Exception e) {
+            log.error("OpenAI call failed in analyzeFeedback()", e);
+            throw new AiServiceException("Could not reach the AI service while analyzing feedback. Please check your OPENAI_API_KEY in .env and try again.", e);
+        }
 
         return parseAnalysis(rawResponse);
     }
@@ -103,7 +138,12 @@ public class OpenAiService {
             analysis.setReasoning(node.get("reasoning").asText());
             return analysis;
         } catch (Exception e) {
-            throw new IllegalStateException("Failed to parse OpenAI response: " + rawResponse, e);
+            // This means the AI replied, but not in the JSON shape we
+            // expected - we treat that the same way as not being able
+            // to reach the AI at all, so the rest of the app can
+            // handle both cases with one simple catch block.
+            log.error("Could not understand the AI's response: {}", rawResponse, e);
+            throw new AiServiceException("The AI returned an unexpected response and it could not be understood. Please try again.", e);
         }
     }
 
