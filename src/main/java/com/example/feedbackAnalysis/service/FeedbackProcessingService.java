@@ -7,8 +7,6 @@ import org.springframework.stereotype.Service;
 
 import com.example.feedbackAnalysis.entity.Feedback;
 import com.example.feedbackAnalysis.entity.FeedbackAnalysis;
-import com.example.feedbackAnalysis.enums.Sentiment;
-import com.example.feedbackAnalysis.enums.Urgency;
 
 
 
@@ -17,10 +15,12 @@ public class FeedbackProcessingService {
 
     private FeedbackService feedbackService;
     private FeedbackAnalysisService feedbackAnalysisService;
+    private OpenAiService openAiService;
 
-    public FeedbackProcessingService(FeedbackAnalysisService feedbackAnalysisService,FeedbackService feedbackService){
+    public FeedbackProcessingService(FeedbackAnalysisService feedbackAnalysisService,FeedbackService feedbackService,OpenAiService openAiService){
         this.feedbackAnalysisService=feedbackAnalysisService;
         this.feedbackService=feedbackService;
+        this.openAiService=openAiService;
     }
 
     public void processBatch(){
@@ -34,13 +34,8 @@ public class FeedbackProcessingService {
 
     public void processSingleBatch(List<Feedback> process){
         for(Feedback feedback:process){
-            FeedbackAnalysis analysis=new FeedbackAnalysis();
-            analysis.setFeedbackId(feedback.getId());
-            analysis.setCategory("Other");
-            analysis.setSentiment(Sentiment.NEUTRAL);
-            analysis.setUrgency(Urgency.MEDIUM);
-            analysis.setTheme("Dummy theme");
-            analysis.setReasoning("Dummy reasoning for testing");
+            FeedbackAnalysis analysis=openAiService.analyzeFeedback(feedback);
+            analysis.setFeedback(feedback);
 
             feedbackAnalysisService.saveFeedbackAnalysis(analysis);
         }

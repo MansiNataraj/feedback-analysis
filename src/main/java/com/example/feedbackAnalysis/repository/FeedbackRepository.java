@@ -15,7 +15,7 @@ public interface FeedbackRepository extends JpaRepository<Feedback,Long>{
             WHERE NOT EXISTS( 
             SELECT fa
             FROM FeedbackAnalysis fa
-            WHERE fa.feedbackId = f.id
+            WHERE fa.feedback.id = f.id
                         )
             ORDER BY f.id
         """)

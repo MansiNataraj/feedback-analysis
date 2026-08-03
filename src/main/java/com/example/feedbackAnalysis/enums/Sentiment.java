@@ -1,7 +1,7 @@
 package com.example.feedbackAnalysis.enums;
 
 public enum Sentiment {
-    HAPPY,
+    POSITIVE,
     NEUTRAL,
-    ANGRY
+    NEGATIVE
 }

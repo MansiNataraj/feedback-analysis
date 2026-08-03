@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.feedbackAnalysis.entity.Feedback;
 import com.example.feedbackAnalysis.service.FeedbackProcessingService;
 import com.example.feedbackAnalysis.service.FeedbackService;
+import com.example.feedbackAnalysis.service.OpenAiService;
 
 import jakarta.validation.Valid;
 
@@ -24,10 +25,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class FeedbackController {
     private FeedbackProcessingService feedbackProcessingService;
     private FeedbackService feedbackService;
+    private OpenAiService openAiService;
 
-    public FeedbackController(FeedbackService feedbackService, FeedbackProcessingService feedbackProcessingService){
+    public FeedbackController(FeedbackService feedbackService, FeedbackProcessingService feedbackProcessingService,OpenAiService openAiService){
         this.feedbackService=feedbackService;
         this.feedbackProcessingService=feedbackProcessingService;
+        this.openAiService=openAiService;
     }
 
     @PostMapping
@@ -44,6 +47,11 @@ public class FeedbackController {
     public String processFeedback() {
         feedbackProcessingService.processBatch();
         return "Feedback processing completed";
+    }
+
+    @PostMapping("/call")
+    public String getResponse() {
+        return openAiService.getResponse("what is sentiment analysis, explain in one sentence");
     }
 
 }
