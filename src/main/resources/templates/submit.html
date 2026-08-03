@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Submit Feedback</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="layout">
+
+    <!-- Same sidebar file as every other page - see
+         fragments/sidebar.html. -->
+    <nav th:replace="~{fragments/sidebar :: sidebar}"></nav>
+
+    <main class="main-content">
+
+        <h1>Submit Feedback</h1>
+
+        <!-- This message only shows up right after you submit something. -->
+        <p th:if="${message}" th:text="${message}" class="flash-message"></p>
+
+        <h2>Step 1: Add feedback</h2>
+
+        <!--
+            "submit-row" (defined in style.css) puts these two cards side
+            by side instead of one on top of the other.
+        -->
+        <div class="submit-row">
+
+            <div class="card">
+                <h3>Upload a CSV file</h3>
+                <form th:action="@{/submit/upload}" method="post" enctype="multipart/form-data">
+                    <!-- "required" is plain HTML - the browser itself will
+                         block submitting this form until a file is chosen.
+                         No JavaScript. -->
+                    <input type="file" name="file" accept=".csv" required>
+                    <button type="submit">Upload CSV</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3>Submit a feedback message</h3>
+                <form th:action="@{/submit/feedback}" method="post">
+                    <textarea name="message" rows="4" placeholder="Type the feedback message here..." required></textarea>
+                    <button type="submit">Submit Feedback</button>
+                </form>
+            </div>
+
+        </div>
+
+        <h2>Step 2: Analyze</h2>
+
+        <div class="card">
+            <p>
+                Feedback waiting to be analyzed:
+                <strong th:text="${unprocessedCount}"></strong>
+            </p>
+
+            <form th:action="@{/submit/analyze}" method="post">
+                <!--
+                    This button is disabled (greyed out) whenever there is
+                    nothing waiting to be analyzed. th:disabled is decided by
+                    the server, based on unprocessedCount, before the page is
+                    even sent to your browser. The full-screen loading
+                    spinner (see fragments/loading-overlay.html, included
+                    below) now covers the "show progress" part for every
+                    form on the site, including this one.
+                -->
+                <button type="submit" id="analyzeButton" th:disabled="${unprocessedCount == 0}">Start Analysis</button>
+            </form>
+        </div>
+
+    </main>
+
+</div>
+
+<div th:replace="~{fragments/loading-overlay :: overlay}"></div>
+
+</body>
+</html>

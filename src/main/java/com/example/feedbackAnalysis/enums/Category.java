@@ -1,12 +1,24 @@
 package com.example.feedbackAnalysis.enums;
 
 public enum Category {
-    BILLING,
-    TECHNICAL_ISSUE,
-    IAM,
-    UI_UX,
-    FEATURE_REQUEST,
-    CUSTOMER_SUPPORT,
-    GENERAL_INQUIRY,
-    OTHER
+    BILLING("Billing"),
+    TECHNICAL_ISSUE("Technical Issue"),
+    IAM("Login & Account (IAM)"),
+    UI_UX("UI/UX"),
+    FEATURE_REQUEST("Feature Request"),
+    CUSTOMER_SUPPORT("Customer Support"),
+    GENERAL_INQUIRY("General Inquiry"),
+    OTHER("Other");
+
+    // The friendly text we show on screen (e.g. in the dashboard),
+    // instead of the raw enum name like "TECHNICAL_ISSUE".
+    private final String displayName;
+
+    Category(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
 }

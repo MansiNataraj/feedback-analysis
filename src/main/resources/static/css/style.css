@@ -1,0 +1,479 @@
+/*
+  One simple stylesheet, shared by every page (submit, analytics).
+  It's linked from each page's <head> like this:
+      <link rel="stylesheet" th:href="@{/css/style.css}">
+  Spring Boot automatically serves anything inside
+  src/main/resources/static, so this file is reachable at /css/style.css.
+
+  ---------------------------------------------------------------
+  CSS VARIABLES (the ":root { --name: value; }" block below)
+  ---------------------------------------------------------------
+  A CSS variable is just a named value you can reuse everywhere with
+  var(--name), instead of typing the same color code over and over.
+  The whole dark color scheme is defined once here - if you ever want
+  to tweak a color, this is the only place you need to change it.
+*/
+
+:root {
+    --bg: #121212;           /* page background */
+    --bg-alt: #1a1a1a;       /* sidebar background */
+    --text: #e6e6e6;         /* normal text */
+    --text-muted: #9aa0a6;   /* softer/secondary text */
+    --card-bg: #1e1e1e;      /* forms, cards, table background */
+    --card-bg-alt: #262626;  /* striped table rows, hover states */
+    --border: #3a3a3a;       /* borders everywhere */
+    --accent: #5b9bd5;       /* main blue accent (links, buttons, headings) */
+    --accent-hover: #4a82b3;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    margin: 0;
+    line-height: 1.5;
+}
+
+h1 {
+    color: var(--text);
+    border-bottom: 3px solid var(--accent);
+    padding-bottom: 10px;
+}
+
+h2 {
+    color: var(--text);
+    margin-top: 30px;
+}
+
+h3 {
+    color: var(--text);
+    margin-bottom: 5px;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 30px 0;
+}
+
+/* Links (e.g. table page links, sidebar links) */
+a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* Boxes around each form/section, so the page feels organized */
+form {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin-bottom: 20px;
+}
+
+input, textarea, select {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    margin: 4px 0;
+    background-color: var(--bg);
+    color: var(--text);
+}
+
+textarea {
+    display: block;
+    width: 100%;
+    max-width: 500px;
+}
+
+button {
+    background-color: var(--accent);
+    color: white;
+    border: none;
+    padding: 9px 20px;
+    border-radius: 5px;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 8px;
+}
+
+button:hover {
+    background-color: var(--accent-hover);
+}
+
+/* This is what makes a disabled button (e.g. "Start Analysis" before
+   anything is uploaded) look greyed out and unclickable. */
+button:disabled {
+    background-color: #4a4a4a;
+    color: #8a8a8a;
+    cursor: not-allowed;
+}
+
+/* The flash message shown after submitting/uploading feedback */
+.flash-message {
+    background-color: #1f3d2b;
+    color: #a8e6b8;
+    border: 1px solid #2f5c3f;
+    border-radius: 6px;
+    padding: 10px 15px;
+    margin-bottom: 20px;
+}
+
+/* The only <img> tags in this app are the pie chart pictures - see
+   the ".chart-box img" rule further down for how those are styled. */
+
+/* ============================================================
+   OVERALL PAGE LAYOUT - sidebar on the left, content on the right
+   ============================================================ */
+
+.layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    background-color: var(--bg-alt);
+    border-right: 1px solid var(--border);
+    padding: 25px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sidebar-title {
+    color: var(--text);
+    font-weight: bold;
+    font-size: 18px;
+    margin-bottom: 20px;
+}
+
+.sidebar a {
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 6px;
+}
+
+.sidebar a:hover {
+    background-color: var(--card-bg-alt);
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.main-content {
+    flex: 1;
+    max-width: 1100px;
+    padding: 25px 40px 60px 40px;
+}
+
+/* ============================================================
+   REUSABLE "CARD" - a simple white-bordered box used for the
+   submit options and the analyze step. Forms placed INSIDE a card
+   don't need their own separate box (that would look like a
+   box-inside-a-box), so we turn their border/background off here.
+   ============================================================ */
+
+.card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.card form {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-bottom: 0;
+}
+
+/* ============================================================
+   SUBMIT PAGE - the two submission cards side by side
+   ============================================================ */
+
+.submit-row {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.submit-row .card {
+    flex: 1;
+    min-width: 280px;
+}
+
+/* ============================================================
+   ANALYTICS PAGE - date filter row
+   ============================================================ */
+
+/* Lays the 3 radio+label pairs out in one horizontal row. The
+   ".date-inputs" boxes are hidden by default and forced onto their
+   own line with flex-basis: 100% (a flex item that takes the whole
+   row pushes anything after it onto a new line). */
+.mode-form {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 25px;
+}
+
+.mode-form label {
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.date-inputs {
+    display: none;
+    flex-basis: 100%;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+/* The actual "show only the selected one" rule. In plain words: when
+   the radio button with this id is checked, show the matching box
+   that comes right after it in the page. No JavaScript involved -
+   this is a standard CSS selector reacting to the checkbox's state. */
+#mode-day:checked ~ #day-inputs,
+#mode-range:checked ~ #range-inputs,
+#mode-month:checked ~ #month-inputs {
+    display: flex;
+}
+
+.mode-form button {
+    flex-basis: 100%;
+    width: fit-content;
+}
+
+/* ============================================================
+   ANALYTICS PAGE - pie charts side by side
+   ============================================================ */
+
+.chart-row {
+    display: flex;
+    gap: 25px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.chart-box {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 15px;
+    /* Each chart shares the row equally, but never gets so narrow
+       that the picture and legend feel cramped - below that width it
+       simply wraps onto its own line instead of squeezing. */
+    flex: 1 1 260px;
+    min-width: 260px;
+    max-width: 100%;
+}
+
+.chart-box h3 {
+    text-align: center;
+}
+
+/* The chart PNG itself has no background color at all (see
+   PieChartService.java - it's drawn as a transparent image), so it
+   just blends straight into the dark card behind it - no separate
+   white box around it. */
+.chart-box img {
+    background: none;
+    border: none;
+    padding: 0;
+    margin-bottom: 10px;
+    width: 100%;
+    height: auto;
+    max-width: 220px;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* The legend list under each chart: a small colored box next to
+   plain (non-colored) text, exactly like a normal chart legend. The
+   colored box IS the color key - the text stays the page's normal
+   readable color instead of also being colored, so it's easy to read
+   in dark mode. */
+.legend {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.swatch {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+/* ============================================================
+   ANALYTICS PAGE - feedback table
+   ============================================================ */
+
+.feedback-table {
+    border-collapse: collapse;
+    width: 100%;
+    background-color: var(--card-bg);
+    table-layout: fixed;
+}
+
+.feedback-table, .feedback-table th, .feedback-table td {
+    border: 1px solid var(--border);
+}
+
+.feedback-table th {
+    background-color: var(--accent);
+    color: white;
+    text-align: left;
+    padding: 12px 14px;
+}
+
+.feedback-table td {
+    padding: 12px 14px;
+    vertical-align: top;
+}
+
+/* The message column gets most of the space and wraps long text
+   instead of squeezing/overflowing the row. The other columns are
+   short words (category, sentiment, etc.), so they get a narrow,
+   evenly-sized, centered column each. */
+.feedback-table .col-message {
+    width: 40%;
+    text-align: left;
+    word-wrap: break-word;
+}
+
+.feedback-table .col-narrow {
+    width: 15%;
+    text-align: center;
+}
+
+.feedback-table tbody tr:nth-child(even) {
+    background-color: var(--card-bg-alt);
+}
+
+.feedback-table tbody tr:hover {
+    background-color: #2c3e50;
+}
+
+/* ============================================================
+   ANALYTICS PAGE - "results per page" dropdown
+   ============================================================ */
+
+.page-size-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+    /* This one sits inline with the page, not boxed like the other
+       forms - it's just a single dropdown, not a whole section. */
+    background: none;
+    border: none;
+    padding: 0;
+}
+
+/* ============================================================
+   LOADING OVERLAY - shown while a form is submitting or a page
+   is navigating (see fragments/loading-overlay.html)
+   ============================================================ */
+
+.loading-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    /* Hidden by default. The little bit of JavaScript in
+       loading-overlay.html adds the "visible" class below when a
+       form is submitted or a link is clicked. */
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.loading-overlay.visible {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* A plain circle whose top border is a different color, spun around
+   forever with a CSS animation - a common, dependency-free way to
+   make a "loading spinner" out of nothing but CSS. */
+.spinner {
+    width: 54px;
+    height: 54px;
+    border: 6px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ============================================================
+   RESPONSIVE: on smaller screens, stack the row layouts so
+   nothing overflows or gets squeezed unreadably.
+   ============================================================ */
+
+@media (max-width: 800px) {
+    .layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-title {
+        width: 100%;
+        margin-bottom: 5px;
+    }
+
+    .main-content {
+        padding: 20px 18px 40px 18px;
+        max-width: 100%;
+    }
+
+    .submit-row,
+    .chart-row {
+        flex-direction: column;
+    }
+
+    .feedback-table .col-message,
+    .feedback-table .col-narrow {
+        width: auto;
+    }
+}

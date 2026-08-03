@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Analytics</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="layout">
+
+    <!-- The sidebar is the SAME file on every page (see
+         fragments/sidebar.html) - it's included here instead of
+         copy-pasted, so if we ever change a link we only edit it once. -->
+    <nav th:replace="~{fragments/sidebar :: sidebar}"></nav>
+
+    <main class="main-content">
+
+        <h1>Analytics</h1>
+
+        <h2>Choose a date range</h2>
+
+        <!--
+            This is one form with three choices (day / range / month).
+            Whichever radio button is selected when you press "View" is
+            the one the server will use.
+
+            The three radio+label pairs and the three ".date-inputs" boxes
+            below are all DIRECT children of this <form> (not nested inside
+            each other). That's what lets a plain CSS rule do the showing
+            and hiding:
+                #mode-day:checked ~ #day-inputs { display: flex; }
+            In plain words: "when the #mode-day radio is checked, show the
+            #day-inputs box that comes after it." No JavaScript needed -
+            this is just how CSS can react to a checkbox/radio's state.
+            Only the box matching the currently selected radio is visible;
+            the other two stay hidden.
+        -->
+        <form th:action="@{/analytics}" method="get" class="mode-form">
+
+            <input type="radio" id="mode-day" name="mode" value="day" th:checked="${mode == 'day'}">
+            <label for="mode-day">A specific day</label>
+
+            <input type="radio" id="mode-range" name="mode" value="range" th:checked="${mode == 'range'}">
+            <label for="mode-range">Between two dates</label>
+
+            <input type="radio" id="mode-month" name="mode" value="month" th:checked="${mode == 'month'}">
+            <label for="mode-month">A specific month</label>
+
+            <div id="day-inputs" class="date-inputs">
+                <input type="date" name="day">
+            </div>
+
+            <div id="range-inputs" class="date-inputs">
+                <span>From</span>
+                <input type="date" name="from" th:value="${rangeStart}">
+                <span>To</span>
+                <input type="date" name="to" th:value="${rangeEnd}">
+            </div>
+
+            <div id="month-inputs" class="date-inputs">
+                <!--
+                    Two plain dropdowns instead of <input type="month">.
+                    Some browsers (Safari included) don't give that input a
+                    real picker, so it just looks like a text box there.
+                    Two <select> boxes work the same everywhere.
+                -->
+                <select name="monthNumber">
+                    <option value="1" th:selected="${selectedMonthNumber == 1}">January</option>
+                    <option value="2" th:selected="${selectedMonthNumber == 2}">February</option>
+                    <option value="3" th:selected="${selectedMonthNumber == 3}">March</option>
+                    <option value="4" th:selected="${selectedMonthNumber == 4}">April</option>
+                    <option value="5" th:selected="${selectedMonthNumber == 5}">May</option>
+                    <option value="6" th:selected="${selectedMonthNumber == 6}">June</option>
+                    <option value="7" th:selected="${selectedMonthNumber == 7}">July</option>
+                    <option value="8" th:selected="${selectedMonthNumber == 8}">August</option>
+                    <option value="9" th:selected="${selectedMonthNumber == 9}">September</option>
+                    <option value="10" th:selected="${selectedMonthNumber == 10}">October</option>
+                    <option value="11" th:selected="${selectedMonthNumber == 11}">November</option>
+                    <option value="12" th:selected="${selectedMonthNumber == 12}">December</option>
+                </select>
+                <select name="monthYear">
+                    <option th:each="year : ${years}"
+                            th:value="${year}"
+                            th:text="${year}"
+                            th:selected="${year == selectedMonthYear}"></option>
+                </select>
+            </div>
+
+            <button type="submit">View</button>
+        </form>
+
+        <p>
+            Showing results from
+            <strong th:text="${rangeStart}"></strong>
+            to
+            <strong th:text="${rangeEnd}"></strong>
+        </p>
+
+        <hr>
+
+        <h2>Summary</h2>
+        <p th:text="${summary}"></p>
+
+        <hr>
+
+        <h2>Dashboard</h2>
+
+        <p>
+            Total feedback in this range:
+            <strong th:text="${dashboard.totalFeedbacks}"></strong>
+        </p>
+
+        <!--
+            "chart-row" (defined in style.css) lays these three boxes out
+            side by side instead of stacked on top of each other.
+
+            Each <img> points at a controller endpoint that draws a pie
+            chart on the server and sends back a picture (PNG) with just
+            the colored slices - no text, no title, no JavaScript or
+            charting library needed. The colored-box "legend" list below
+            each chart is plain HTML/CSS, built from the same numbers, so
+            it always matches - that's the normal way real charts show
+            what each color means.
+        -->
+        <div class="chart-row">
+
+            <div class="chart-box">
+                <h3>By Sentiment</h3>
+                <img th:src="@{/feedback/chart/sentiment(from=${rangeStart}, to=${rangeEnd})}" alt="Sentiment chart">
+                <ul class="legend">
+                    <li th:each="entry : ${dashboard.sentimentCounts}">
+                        <span class="swatch" th:style="'background-color:' + ${sentimentColors[entry.key]}"></span>
+                        <span th:text="${#strings.capitalize(#strings.toLowerCase(entry.key))} + ' (' + ${entry.value} + ')'"></span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="chart-box">
+                <h3>By Category</h3>
+                <img th:src="@{/feedback/chart/category(from=${rangeStart}, to=${rangeEnd})}" alt="Category chart">
+                <ul class="legend">
+                    <li th:each="entry : ${dashboard.categoryCounts}">
+                        <span class="swatch" th:style="'background-color:' + ${categoryColors[entry.key]}"></span>
+                        <span th:text="${entry.key} + ' (' + ${entry.value} + ')'"></span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="chart-box">
+                <h3>By Urgency</h3>
+                <img th:src="@{/feedback/chart/urgency(from=${rangeStart}, to=${rangeEnd})}" alt="Urgency chart">
+                <ul class="legend">
+                    <li th:each="entry : ${dashboard.urgencyCounts}">
+                        <span class="swatch" th:style="'background-color:' + ${urgencyColors[entry.key]}"></span>
+                        <span th:text="${#strings.capitalize(#strings.toLowerCase(entry.key))} + ' (' + ${entry.value} + ')'"></span>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+
+        <hr>
+
+        <!-- This id is what the sidebar's "View Feedbacks" link jumps
+             to - it's the same page, the browser just scrolls down to
+             this section. -->
+        <h2 id="recent-feedback">Recently Analysed Feedback</h2>
+
+        <!--
+            A dropdown with 5, 10, 15 ... up to 100 (#numbers.sequence
+            builds that list for us). Selecting a new value calls
+            this.form.submit() - the ONE line of JavaScript here just
+            submits the surrounding form, exactly as if you'd clicked
+            a submit button. The hidden inputs carry over the current
+            date filter so changing the page size doesn't reset it.
+        -->
+        <form th:action="@{/analytics}" method="get" class="page-size-form">
+            <input type="hidden" name="mode" th:value="${mode}">
+            <input type="hidden" name="from" th:value="${rangeStart}">
+            <input type="hidden" name="to" th:value="${rangeEnd}">
+            <input type="hidden" name="monthNumber" th:value="${selectedMonthNumber}">
+            <input type="hidden" name="monthYear" th:value="${selectedMonthYear}">
+            <input type="hidden" name="page" value="0">
+
+            <label for="pageSize">Results per page:</label>
+            <select id="pageSize" name="size" onchange="this.form.submit()">
+                <option th:each="n : ${#numbers.sequence(5, 100, 5)}"
+                        th:value="${n}"
+                        th:text="${n}"
+                        th:selected="${n == size}"></option>
+            </select>
+        </form>
+
+        <table class="feedback-table">
+            <thead>
+                <tr>
+                    <th class="col-message">Message</th>
+                    <th class="col-narrow">Category</th>
+                    <th class="col-narrow">Sentiment</th>
+                    <th class="col-narrow">Urgency</th>
+                    <th class="col-narrow">Theme</th>
+                </tr>
+            </thead>
+            <!-- item.feedback.message reaches into the linked Feedback row
+                 to show the original text the customer submitted.
+                 item.category.displayName shows the friendly category name
+                 (e.g. "Technical Issue" instead of "TECHNICAL_ISSUE"). -->
+            <tbody>
+                <tr th:each="item : ${recentPage.content}">
+                    <td class="col-message" th:text="${item.feedback.message}"></td>
+                    <td class="col-narrow" th:text="${item.category.displayName}"></td>
+                    <td class="col-narrow" th:style="'color:' + ${sentimentColors[item.sentiment.toString()]}" th:text="${item.sentiment}"></td>
+                    <td class="col-narrow" th:style="'color:' + ${urgencyColors[item.urgency.toString()]}" th:text="${item.urgency}"></td>
+                    <td class="col-narrow" th:text="${item.theme}"></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p>
+            <a th:if="${page > 0}"
+               th:href="@{/analytics(mode=${mode}, from=${rangeStart}, to=${rangeEnd}, monthNumber=${selectedMonthNumber}, monthYear=${selectedMonthYear}, size=${size}, page=${page - 1})}">
+                &larr; Previous
+            </a>
+
+            Page <span th:text="${page + 1}"></span>
+
+            <a th:if="${recentPage.hasNext()}"
+               th:href="@{/analytics(mode=${mode}, from=${rangeStart}, to=${rangeEnd}, monthNumber=${selectedMonthNumber}, monthYear=${selectedMonthYear}, size=${size}, page=${page + 1})}">
+                Next &rarr;
+            </a>
+        </p>
+
+    </main>
+
+</div>
+
+<div th:replace="~{fragments/loading-overlay :: overlay}"></div>
+
+</body>
+</html>

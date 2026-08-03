@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+    This fragment is included at the bottom of every page (see
+    submit.html and analytics.html), the same way the sidebar is.
+    It shows a full-screen spinner the instant you submit any form or
+    click any link on the site, and it stays up until the new page has
+    fully loaded. Two things this achieves:
+      1) It gives you visual feedback that something is happening
+         (useful since a few actions here, like "Start Analysis" or
+         the AI summary, can take a few seconds).
+      2) The overlay sits on top of everything and blocks clicks, so
+         you can't accidentally click the same button twice while the
+         first click is still being processed.
+-->
+<div th:fragment="overlay" id="loadingOverlay" class="loading-overlay">
+    <div class="spinner"></div>
+</div>
+
+<script>
+    function showLoadingOverlay() {
+        document.getElementById("loadingOverlay").classList.add("visible");
+    }
+
+    // Every <form> on the page (uploading a CSV, submitting feedback,
+    // starting analysis, changing the date filter or page size, etc.)
+    // shows the overlay the moment it's submitted.
+    document.querySelectorAll("form").forEach(function (form) {
+        form.addEventListener("submit", showLoadingOverlay);
+    });
+
+    // Every plain link that goes to another page on this same site
+    // (sidebar links, "Previous"/"Next" on the feedback table, etc.)
+    // does the same thing.
+    document.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () {
+            if (link.href && link.href.indexOf(window.location.origin) === 0) {
+                showLoadingOverlay();
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

@@ -3,14 +3,20 @@ package com.example.feedbackAnalysis.service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.example.feedbackAnalysis.dto.DashboardResponse;
 import com.example.feedbackAnalysis.entity.FeedbackAnalysis;
+import com.example.feedbackAnalysis.enums.Category;
+import com.example.feedbackAnalysis.enums.Sentiment;
+import com.example.feedbackAnalysis.enums.Urgency;
 import com.example.feedbackAnalysis.repository.FeedbackAnalysisRepository;
 
 @Service
@@ -49,20 +55,36 @@ public class FeedbackAnalysisService {
     public DashboardResponse getDashboard(LocalDate from, LocalDate to){
         List<FeedbackAnalysis> analyses = getFeedbackBetweenDates(from, to);
 
-        Map<String, Integer> sentimentCounts = new HashMap<>();
-        Map<String, Integer> categoryCounts = new HashMap<>();
-        Map<String, Integer> urgencyCounts = new HashMap<>();
+        // We start each map with EVERY possible value already set to 0,
+        // in a fixed order (Positive, Neutral, Negative / High, Medium,
+        // Low / etc). LinkedHashMap remembers that order. This means:
+        //   1) the pie chart slices and the legend text always line up
+        //      in the same order every time, and
+        //   2) a value with 0 feedback still shows up (as 0) instead of
+        //      disappearing from the chart entirely.
+        Map<String, Integer> sentimentCounts = new LinkedHashMap<>();
+        for (Sentiment sentiment : Sentiment.values()) {
+            sentimentCounts.put(sentiment.toString(), 0);
+        }
+
+        Map<String, Integer> categoryCounts = new LinkedHashMap<>();
+        for (Category category : Category.values()) {
+            categoryCounts.put(category.getDisplayName(), 0);
+        }
+
+        Map<String, Integer> urgencyCounts = new LinkedHashMap<>();
+        for (Urgency urgency : Urgency.values()) {
+            urgencyCounts.put(urgency.toString(), 0);
+        }
 
         for (FeedbackAnalysis analysis : analyses) {
             String sentiment = analysis.getSentiment().toString();
-            String category = analysis.getCategory().toString();
+            String category = analysis.getCategory().getDisplayName();
             String urgency = analysis.getUrgency().toString();
 
-            // getOrDefault(key, 0) means: "give me the current count for
-            // this key, or 0 if it isn't in the map yet" - then we add 1.
-            sentimentCounts.put(sentiment, sentimentCounts.getOrDefault(sentiment, 0) + 1);
-            categoryCounts.put(category, categoryCounts.getOrDefault(category, 0) + 1);
-            urgencyCounts.put(urgency, urgencyCounts.getOrDefault(urgency, 0) + 1);
+            sentimentCounts.put(sentiment, sentimentCounts.get(sentiment) + 1);
+            categoryCounts.put(category, categoryCounts.get(category) + 1);
+            urgencyCounts.put(urgency, urgencyCounts.get(urgency) + 1);
         }
 
         DashboardResponse dashboard = new DashboardResponse();
@@ -72,5 +94,13 @@ public class FeedbackAnalysisService {
         dashboard.setUrgencyCounts(urgencyCounts);
 
         return dashboard;
+    }
+
+    // Gets one "page" of the most recently analysed feedback.
+    // page = 0 means the first page, page = 1 means the second page, etc.
+    // size = how many rows to show per page (e.g. 10 or 20).
+    public Page<FeedbackAnalysis> getRecentAnalysedFeedback(int page, int size){
+        Pageable pageable = PageRequest.of(page, size);
+        return feedbackAnalysisRepository.findAllByOrderByIdDesc(pageable);
     }
 }

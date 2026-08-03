@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+    This whole <nav> is a reusable "fragment". Any page can pull it in
+    with:
+        <nav th:replace="~{fragments/sidebar :: sidebar}"></nav>
+    Thymeleaf then swaps that line for everything inside th:fragment
+    below. This means the sidebar only has to be written once here,
+    and every page that includes it automatically stays in sync.
+-->
+<nav th:fragment="sidebar" class="sidebar">
+
+    <div class="sidebar-title">Feedback Analysis</div>
+
+    <a th:href="@{/submit}">Submit Feedback</a>
+    <a th:href="@{/analytics}">View Analytics</a>
+    <a th:href="@{/analytics#recent-feedback}">View Feedbacks</a>
+
+</nav>
+
+</body>
+</html>
