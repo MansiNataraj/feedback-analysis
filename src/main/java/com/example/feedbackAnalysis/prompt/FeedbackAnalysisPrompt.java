@@ -1,7 +1,20 @@
 package com.example.feedbackAnalysis.prompt;
 
 public class FeedbackAnalysisPrompt {
-    public String getPrompt(){
+
+    /**
+     * These are the fixed instructions - the categories, what each one
+     * means, and the exact JSON shape we want back. This part never
+     * changes between requests.
+     *
+     * The worked examples used to also live in this text block, but
+     * they're now looked up dynamically (via pgvector) based on which
+     * saved examples are most similar to the message being classified -
+     * see OpenAiService.buildFewShotExamples(). That way the model
+     * always sees examples that are actually relevant to the message
+     * it's about to classify, instead of always the same 3.
+     */
+    public String getInstructions(){
         return """
             You are an AI assistant that analyzes customer support tickets and customer reviews.
 
@@ -63,42 +76,6 @@ public class FeedbackAnalysisPrompt {
               "urgency": "...",
               "theme": "...",
               "reasoning": "..."
-            }
-
-            Here are a few worked examples, so you can see exactly how a
-            message should be classified:
-
-            Example 1
-            Message: "I was charged twice for my subscription this month and need a refund."
-            Response:
-            {
-              "category": "BILLING",
-              "sentiment": "NEGATIVE",
-              "urgency": "HIGH",
-              "theme": "Duplicate charge",
-              "reasoning": "The customer was billed twice and is asking for money back, which is a billing problem that needs quick attention."
-            }
-
-            Example 2
-            Message: "Loved the new onboarding flow, super easy to set up my account."
-            Response:
-            {
-              "category": "UI/UX",
-              "sentiment": "POSITIVE",
-              "urgency": "LOW",
-              "theme": "Onboarding experience",
-              "reasoning": "The customer is praising how easy the setup screens were to use, which is positive feedback about the interface."
-            }
-
-            Example 3
-            Message: "Can you tell me what plans are available for a team of 10 people?"
-            Response:
-            {
-              "category": "GENERAL_INQUIRY",
-              "sentiment": "NEUTRAL",
-              "urgency": "LOW",
-              "theme": "Team plan pricing question",
-              "reasoning": "The customer is simply asking for information and has not reported a problem, so there is no urgency."
             }
             """;
 

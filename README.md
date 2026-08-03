@@ -27,8 +27,10 @@ recurring themes.
 - Java 21
 - Maven (the project includes `./mvnw`, so you don't need Maven
   installed separately)
-- PostgreSQL running locally, with a database created for this project
-  (the app expects it at `localhost:5432/feedback_analysis` - see
+- PostgreSQL running locally, with the `pgvector` extension installed
+  (https://github.com/pgvector/pgvector#installation), and a database
+  created for this project (the app expects it at
+  `localhost:5432/feedback_analysis` - see
   `src/main/resources/application.properties` if you need to change
   this)
 - An OpenAI API key with some available credit
@@ -40,6 +42,25 @@ recurring themes.
    createdb feedback_analysis
    ```
    (or create it however you normally manage Postgres databases)
+
+   Then enable the extensions the vector store needs (this is what
+   lets Postgres store and search embeddings, used for picking
+   few-shot examples - see "How classification picks its examples"
+   below). The Postgres server itself needs the `pgvector` extension
+   installed first (see
+   https://github.com/pgvector/pgvector#installation for your OS) -
+   once that's installed, run all three of these (as a Postgres
+   superuser - a regular app database user usually isn't allowed to
+   create extensions):
+   ```
+   psql -d feedback_analysis -c "CREATE EXTENSION IF NOT EXISTS vector;"
+   psql -d feedback_analysis -c "CREATE EXTENSION IF NOT EXISTS hstore;"
+   psql -d feedback_analysis -c "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";"
+   ```
+   (The app will also try to create these itself on startup, but
+   because it connects as the app's regular `DB_USERNAME` - not a
+   superuser - that only works if a superuser has already created them
+   once, as above.)
 
 2. In the project root, create a file named `.env` with:
    ```
@@ -66,6 +87,25 @@ recurring themes.
 |---|---|---|
 | Submit Feedback | `/submit` | Upload a CSV, type in one message, or click "Start Analysis" |
 | Analytics | `/analytics` | Dashboard: date filters, AI summary, recurring themes, pie charts, feedback table |
+
+## How classification picks its examples
+
+When a new feedback message is analysed, the app doesn't always show
+the AI the same 3 example messages. Instead:
+
+1. On startup, a small hand-labeled set of ~12 example messages (see
+   `FewShotExampleSeeder`) is turned into embeddings and saved into a
+   `vector_store` table in Postgres (using pgvector). This only
+   happens once - if that table already has rows, seeding is skipped.
+2. When a new message needs classifying, the app looks up the 3
+   saved examples whose embeddings are closest in meaning to the new
+   message, and includes those 3 as the worked examples in the prompt
+   (instead of 3 fixed ones every time).
+
+This means a login-related complaint gets shown login-related
+examples, a billing complaint gets shown billing-related examples,
+and so on - which should make the classification a bit more accurate
+and consistent than always showing the same 3 unrelated examples.
 
 ## CSV format
 
@@ -102,9 +142,14 @@ example you can upload to try the app out.
   message the same classification every time. The specific model this
   project uses doesn't allow changing temperature at all (it rejects
   any value other than its own default), so consistency here relies
-  only on the detailed prompt and few-shot examples in
-  `FeedbackAnalysisPrompt` - it isn't as strongly enforced as it would
-  be with a model that supports a fixed temperature.
+  only on the detailed prompt and the similar examples pulled in via
+  pgvector (see "How classification picks its examples" above) - it
+  isn't as strongly enforced as it would be with a model that supports
+  a fixed temperature.
+- **The example bank is small (~12 examples).** With more labeled
+  examples added over time to `FewShotExampleSeeder`, the similarity
+  search has more to choose from and should get more accurate. Right
+  now, some categories only have 1-2 examples to match against.
 - If the OpenAI API key is missing or invalid, or OpenAI can't be
   reached, the app shows a plain error message instead of crashing -
   but obviously no AI-based feature (analysis or summaries) will work

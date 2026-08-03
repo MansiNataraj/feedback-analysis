@@ -1,6 +1,12 @@
 package com.example.feedbackAnalysis.service;
 
+import java.util.List;
+import java.util.Map;
+
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.document.Document;
+import org.springframework.ai.vectorstore.SearchRequest;
+import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Service;
 
 import com.example.feedbackAnalysis.entity.Feedback;
@@ -25,11 +31,20 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class OpenAiService {
 
-    private final ChatClient chatClient;
-    private final ObjectMapper objectMapper = new ObjectMapper();
-    private final String systemPrompt = new FeedbackAnalysisPrompt().getPrompt();
+    // How many similar past examples to pull out of pgvector and show
+    // the model as few-shot examples for each new message.
+    private static final int TOP_K_EXAMPLES = 3;
 
-    public OpenAiService(ChatClient.Builder builder) {
+    private final ChatClient chatClient;
+    private final VectorStore vectorStore;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    // Just the fixed instructions (categories, JSON format, etc). The
+    // worked examples are no longer fixed text - they're looked up per
+    // message in buildFewShotExamples() below.
+    private final String instructions = new FeedbackAnalysisPrompt().getInstructions();
+
+    public OpenAiService(ChatClient.Builder builder, VectorStore vectorStore) {
         // We would normally set temperature=0 here to make the AI's
         // answers as consistent as possible (same feedback -> same
         // classification every time). However, the model this project
@@ -37,9 +52,54 @@ public class OpenAiService {
         // only supports its own default (1) and rejects any other
         // value with an error. So we simply use the model's default
         // settings instead. Consistency is still helped by the
-        // detailed prompt and few-shot examples in
-        // FeedbackAnalysisPrompt, just not by this setting.
+        // detailed prompt and by the similar, already-labeled examples
+        // pulled in for each request (see buildFewShotExamples below),
+        // just not by this setting.
         this.chatClient = builder.build();
+        this.vectorStore = vectorStore;
+    }
+
+    /**
+     * Looks up the {@code TOP_K_EXAMPLES} already-labeled example
+     * messages that are most similar in meaning to the given message
+     * (using the embeddings stored in pgvector), and formats them into
+     * the same "Example N / Message / Response" text the prompt used
+     * to have hardcoded. If nothing is found yet (e.g. seeding hasn't
+     * run), this simply returns an empty string and the model just
+     * relies on the plain instructions instead.
+     */
+    private String buildFewShotExamples(String message) {
+        List<Document> similarExamples = vectorStore.similaritySearch(
+                SearchRequest.builder()
+                        .query(message)
+                        .topK(TOP_K_EXAMPLES)
+                        .build());
+
+        if (similarExamples == null || similarExamples.isEmpty()) {
+            return "";
+        }
+
+        StringBuilder examples = new StringBuilder();
+        examples.append("Here are a few similar, already-labeled examples, ")
+                .append("so you can see exactly how a message like this one should be classified:\n\n");
+
+        int number = 1;
+        for (Document doc : similarExamples) {
+            Map<String, Object> metadata = doc.getMetadata();
+            examples.append("Example ").append(number).append("\n")
+                    .append("Message: \"").append(doc.getText()).append("\"\n")
+                    .append("Response:\n")
+                    .append("{\n")
+                    .append("  \"category\": \"").append(metadata.get("category")).append("\",\n")
+                    .append("  \"sentiment\": \"").append(metadata.get("sentiment")).append("\",\n")
+                    .append("  \"urgency\": \"").append(metadata.get("urgency")).append("\",\n")
+                    .append("  \"theme\": \"").append(metadata.get("theme")).append("\",\n")
+                    .append("  \"reasoning\": \"").append(metadata.get("reasoning")).append("\"\n")
+                    .append("}\n\n");
+            number++;
+        }
+
+        return examples.toString();
     }
 
     /**
@@ -110,10 +170,13 @@ public class OpenAiService {
      * the caller is responsible for that.
      */
     public FeedbackAnalysis analyzeFeedback(Feedback feedback) {
+        String fewShotExamples = buildFewShotExamples(feedback.getMessage());
+        String fullSystemPrompt = instructions + "\n\n" + fewShotExamples;
+
         String rawResponse;
         try {
             rawResponse = chatClient.prompt()
-                    .system(systemPrompt)
+                    .system(fullSystemPrompt)
                     .user(feedback.getMessage())
                     .call()
                     .content();
