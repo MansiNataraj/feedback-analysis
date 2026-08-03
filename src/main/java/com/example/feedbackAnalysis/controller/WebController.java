@@ -32,12 +32,15 @@ import com.example.feedbackAnalysis.service.OpenAiService;
 import com.example.feedbackAnalysis.service.PieChartService;
 import com.example.feedbackAnalysis.service.ServerStartupInfo;
 
+import lombok.extern.slf4j.Slf4j;
+
 /**
  * This controller is different from FeedbackController: instead of
  * returning JSON, it returns the NAME of a Thymeleaf page to show
  * (like "home", "submit", "analytics"). Spring then finds the matching
  * .html file in src/main/resources/templates and renders it.
  */
+@Slf4j
 @Controller
 public class WebController {
 
@@ -115,6 +118,7 @@ public class WebController {
         feedback.setMessage(message.trim());
         feedbackService.saveFeedback(feedback);
 
+        log.info("New feedback submitted (length: {} characters)", message.trim().length());
         redirectAttributes.addFlashAttribute("message", "Feedback submitted.");
         return "redirect:/submit";
     }
@@ -126,8 +130,10 @@ public class WebController {
             csvValidationService.validateFile(file);
             List<Feedback> feedbacks = csvReaderService.csvReader(file);
             feedbackService.saveFeedbacks(feedbacks);
+            log.info("CSV upload succeeded: {} feedback entries saved", feedbacks.size());
             redirectAttributes.addFlashAttribute("message", feedbacks.size() + " feedback entries uploaded.");
         } catch (InvalidCsvException e) {
+            log.warn("CSV upload failed: {}", e.getMessage());
             redirectAttributes.addFlashAttribute("message", "Upload failed: " + e.getMessage());
         }
         return "redirect:/submit";
@@ -136,14 +142,17 @@ public class WebController {
     // Handles the "Start Analysis" button.
     @PostMapping("/submit/analyze")
     public String startAnalysis(RedirectAttributes redirectAttributes) {
+        log.info("Batch analysis started");
         try {
             feedbackProcessingService.processBatch();
+            log.info("Batch analysis completed successfully");
             redirectAttributes.addFlashAttribute("message", "Analysis complete.");
         } catch (AiServiceException e) {
             // If the AI call fails partway through (e.g. a bad API
             // key), we stop and show a clear message instead of
             // letting the error crash the page. Whatever feedback was
             // already analysed before the failure is still saved.
+            log.error("Batch analysis failed: {}", e.getMessage());
             redirectAttributes.addFlashAttribute("message", "Analysis failed: " + e.getMessage());
         }
         return "redirect:/submit";

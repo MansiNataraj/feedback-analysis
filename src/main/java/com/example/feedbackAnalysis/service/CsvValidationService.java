@@ -12,25 +12,31 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.example.feedbackAnalysis.exception.InvalidCsvException;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Service
 public class CsvValidationService {
-    
+
     public void validateFile(MultipartFile file){
         if(file==null || file.isEmpty()){
+            log.warn("CSV upload rejected: file is empty");
             throw new InvalidCsvException("file is empty");
         }
         String type=file.getOriginalFilename();
         if(type==null || !type.toLowerCase().endsWith(".csv")){
+            log.warn("CSV upload rejected: invalid file type ({})", type);
             throw new InvalidCsvException("Invalid file type");
         }
         try(
             InputStream inputStream=file.getInputStream();
             InputStreamReader inputStreamReader=new InputStreamReader(inputStream);
             BufferedReader br=new BufferedReader(inputStreamReader);
-            
+
         ){
             String header=br.readLine();
             if(header==null){
+                log.warn("CSV upload rejected: header is absent");
                 throw new InvalidCsvException("header is absent");
             }
             String[] columnStrings=header.split(",");
@@ -40,13 +46,16 @@ public class CsvValidationService {
                 head.add(col);
             }
             if(!head.contains("message")){
+                log.warn("CSV upload rejected: 'message' column is missing");
                 throw new InvalidCsvException("column is missing");
             }
         }catch(IOException e){
+            log.error("I/O error while reading uploaded CSV file", e);
             throw new InvalidCsvException("I/O error");
         }
-        
+
+        log.info("CSV file '{}' passed validation", type);
     }
-    
+
 
 }

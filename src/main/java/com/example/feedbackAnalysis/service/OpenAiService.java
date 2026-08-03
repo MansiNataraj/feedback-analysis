@@ -1,7 +1,5 @@
 package com.example.feedbackAnalysis.service;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
@@ -15,15 +13,17 @@ import com.example.feedbackAnalysis.prompt.FeedbackAnalysisPrompt;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import lombok.extern.slf4j.Slf4j;
+
+// @Slf4j is a Lombok annotation. At compile time, Lombok automatically
+// writes this line into the class for us:
+//     private static final Logger log = LoggerFactory.getLogger(OpenAiService.class);
+// That's the exact same "log" object we were creating by hand before -
+// Lombok just saves us from typing that boilerplate line in every
+// single class that wants to log something.
+@Slf4j
 @Service
 public class OpenAiService {
-
-    // A logger just prints messages to the terminal where the app is
-    // running. We use it below to print the REAL, technical error
-    // whenever an AI call fails, so it's easy to find the actual
-    // cause - even though the user on the page only ever sees the
-    // plain AiServiceException message.
-    private static final Logger log = LoggerFactory.getLogger(OpenAiService.class);
 
     private final ChatClient chatClient;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -122,7 +122,10 @@ public class OpenAiService {
             throw new AiServiceException("Could not reach the AI service while analyzing feedback. Please check your OPENAI_API_KEY in .env and try again.", e);
         }
 
-        return parseAnalysis(rawResponse);
+        FeedbackAnalysis analysis = parseAnalysis(rawResponse);
+        log.info("Feedback {} classified as {} / {} / {}",
+                feedback.getId(), analysis.getCategory(), analysis.getSentiment(), analysis.getUrgency());
+        return analysis;
     }
 
     private FeedbackAnalysis parseAnalysis(String rawResponse) {

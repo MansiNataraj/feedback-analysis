@@ -16,6 +16,9 @@ import org.springframework.web.multipart.MultipartFile;
 import com.example.feedbackAnalysis.entity.Feedback;
 import com.example.feedbackAnalysis.exception.InvalidCsvException;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Service
 public class CsvReaderService {
 
@@ -45,10 +48,12 @@ public class CsvReaderService {
                 String message = record.get("message");
 
                 if(message==null||message.trim().isEmpty()){
+                    log.warn("CSV row {} rejected: message is empty", record.getRecordNumber());
                     throw new InvalidCsvException("Row "+ record.getRecordNumber()+": message is empty");
                 }
 
                 if(message.trim().length() > MAX_MESSAGE_LENGTH){
+                    log.warn("CSV row {} rejected: message too long ({} characters)", record.getRecordNumber(), message.trim().length());
                     throw new InvalidCsvException("Row "+ record.getRecordNumber()+": message is too long (max "+MAX_MESSAGE_LENGTH+" characters)");
                 }
 
@@ -66,9 +71,11 @@ public class CsvReaderService {
             }
 
         }catch(IOException e){
+            log.error("I/O error while parsing uploaded CSV file", e);
             throw new InvalidCsvException("I/O error");
         }
 
+        log.info("Read {} feedback rows from uploaded CSV file", feedbacks.size());
         return feedbacks;
     }
 }

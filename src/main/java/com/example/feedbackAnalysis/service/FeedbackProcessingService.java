@@ -8,8 +8,9 @@ import org.springframework.stereotype.Service;
 import com.example.feedbackAnalysis.entity.Feedback;
 import com.example.feedbackAnalysis.entity.FeedbackAnalysis;
 
+import lombok.extern.slf4j.Slf4j;
 
-
+@Slf4j
 @Service
 public class FeedbackProcessingService {
 
@@ -24,12 +25,17 @@ public class FeedbackProcessingService {
     }
 
     public void processBatch(){
+        log.info("Starting batch processing of unprocessed feedback (batch size: {})", batchSize);
+
+        int totalProcessed = 0;
         List<Feedback> process=createBatch();
         while(!process.isEmpty()){
             processSingleBatch(process);
+            totalProcessed += process.size();
             process=createBatch();
         }
 
+        log.info("Finished batch processing. Total feedback analysed: {}", totalProcessed);
     }
 
     public void processSingleBatch(List<Feedback> process){
