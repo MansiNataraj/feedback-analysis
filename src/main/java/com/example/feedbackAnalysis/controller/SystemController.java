@@ -19,6 +19,7 @@ public class SystemController {
         this.serverStartupInfo = serverStartupInfo;
     }
 
+    /** Returns the exact moment (in milliseconds) this run of the app started. */
     @GetMapping("/system/startup-time")
     public String getStartupTime() {
         return String.valueOf(serverStartupInfo.getStartedAt());

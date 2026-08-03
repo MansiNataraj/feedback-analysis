@@ -18,6 +18,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+/**
+ * The AI's classification of one Feedback row: which category it
+ * belongs to, its sentiment, how urgent it is, a short theme, and a
+ * one-line reasoning for the decision. Linked one-to-one back to the
+ * Feedback row it was generated from.
+ */
 @Entity
 @Table(name="feedback_analysis")
 @Data

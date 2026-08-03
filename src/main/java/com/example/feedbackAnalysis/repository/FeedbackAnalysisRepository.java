@@ -11,11 +11,18 @@ import org.springframework.data.repository.query.Param;
 
 import com.example.feedbackAnalysis.entity.FeedbackAnalysis;
 
-public interface FeedbackAnalysisRepository extends JpaRepository<FeedbackAnalysis,Long>{
+/**
+ * Database access for the "feedback_analysis" table (JpaRepository
+ * already gives us save()/findAll()/etc. for free).
+ */
+public interface FeedbackAnalysisRepository extends JpaRepository<FeedbackAnalysis, Long> {
 
-    // Finds all analysed feedback where the ORIGINAL feedback date
-    // falls between "start" and "end". We join to the Feedback entity
-    // because the date is stored there, not on FeedbackAnalysis.
+    /**
+     * Finds all analysed feedback where the ORIGINAL feedback date
+     * falls between {@code start} and {@code end}. We join to the
+     * Feedback entity because the date is stored there, not on
+     * FeedbackAnalysis.
+     */
     @Query("""
         SELECT fa FROM FeedbackAnalysis fa
         JOIN fa.feedback f
@@ -26,8 +33,10 @@ public interface FeedbackAnalysisRepository extends JpaRepository<FeedbackAnalys
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end);
 
-    // Spring Data can build this query just from the method name:
-    // "find all, ordered by id, descending (newest first)".
-    // Pageable tells it which page number and how many rows per page.
+    /**
+     * Spring Data builds this query just from the method name: "find
+     * all, ordered by id, descending (newest first)". Pageable tells
+     * it which page number and how many rows per page.
+     */
     Page<FeedbackAnalysis> findAllByOrderByIdDesc(Pageable pageable);
 }

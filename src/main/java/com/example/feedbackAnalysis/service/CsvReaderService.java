@@ -20,6 +20,11 @@ import com.example.feedbackAnalysis.exception.InvalidCsvException;
 
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Reads an already-validated CSV file (see CsvValidationService) and
+ * turns each row into a Feedback object, ready to be saved. Uses the
+ * Apache Commons CSV library to do the actual parsing.
+ */
 @Slf4j
 @Service
 public class CsvReaderService {
@@ -28,6 +33,12 @@ public class CsvReaderService {
     // in a CSV file follows the same rule as typing a message by hand.
     private static final int MAX_MESSAGE_LENGTH = 2000;
 
+    /**
+     * Parses every row of the CSV into a Feedback object.
+     *
+     * @throws InvalidCsvException if any row has a blank/too-long
+     *         message, an invalid date, or the file can't be read at all
+     */
     public List<Feedback> csvReader(MultipartFile file) {
 
         List<Feedback> feedbacks = new ArrayList<>();

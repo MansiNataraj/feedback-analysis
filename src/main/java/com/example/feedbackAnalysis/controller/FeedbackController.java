@@ -26,6 +26,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 
 
+/**
+ * Plain REST/JSON endpoints for the feedback pipeline (handy for
+ * testing with Postman) - saving feedback, running analysis, and
+ * reading back the results and dashboard numbers as JSON. The normal
+ * Thymeleaf pages (submit/analytics) use WebController instead.
+ */
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
@@ -41,16 +47,19 @@ public class FeedbackController {
         this.openAiService=openAiService;
     }
 
+    /** POST /feedback - saves one feedback item from a JSON body like {"message": "..."}. */
     @PostMapping
     public Feedback saveFeedback(@Valid @RequestBody Feedback feedback) {
         return feedbackService.saveFeedback(feedback);
     }
 
+    /** GET /feedback - lists every feedback item, analysed or not. */
     @GetMapping
     public List<Feedback> getAllFeedback() {
         return feedbackService.getAllFeedback();
     }
-    
+
+    /** POST /feedback/process - runs AI analysis on every unprocessed feedback item. */
     @PostMapping("/process")
     public String processFeedback() {
         try {
@@ -61,6 +70,7 @@ public class FeedbackController {
         }
     }
 
+    /** POST /feedback/call - a quick manual test that just asks the AI a fixed question. */
     @PostMapping("/call")
     public String getResponse() {
         try {
@@ -70,16 +80,20 @@ public class FeedbackController {
         }
     }
 
-    // 1) Get every feedback that has already been analysed by the AI.
-    // Try it at: GET http://localhost:8080/feedback/analysis
+    /**
+     * Get every feedback that has already been analysed by the AI.
+     * Try it at: GET http://localhost:8080/feedback/analysis
+     */
     @GetMapping("/analysis")
     public List<FeedbackAnalysis> getAllProcessedFeedback() {
         return feedbackAnalysisService.getAllProcessedFeedback();
     }
 
-    // 2) Get the dashboard numbers for a chosen date range.
-    // Try it at: GET http://localhost:8080/feedback/dashboard?from=2026-07-28&to=2026-08-02
-    // "from" and "to" must be in yyyy-MM-dd format.
+    /**
+     * Get the dashboard numbers for a chosen date range. "from" and
+     * "to" must be in yyyy-MM-dd format.
+     * Try it at: GET http://localhost:8080/feedback/dashboard?from=2026-07-28&to=2026-08-02
+     */
     @GetMapping("/dashboard")
     public DashboardResponse getDashboard(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -87,8 +101,10 @@ public class FeedbackController {
         return feedbackAnalysisService.getDashboard(from, to);
     }
 
-    // 3) Get a plain-text summary paragraph for a chosen date range.
-    // Try it at: GET http://localhost:8080/feedback/summary?from=2026-07-28&to=2026-08-02
+    /**
+     * Get a plain-text summary paragraph for a chosen date range.
+     * Try it at: GET http://localhost:8080/feedback/summary?from=2026-07-28&to=2026-08-02
+     */
     @GetMapping("/summary")
     public String getSummary(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,

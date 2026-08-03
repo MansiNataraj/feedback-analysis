@@ -12,6 +12,12 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
+/**
+ * One raw piece of customer feedback - typed in by hand, or one row
+ * from an uploaded CSV - before any AI analysis has happened. Once
+ * this has been analysed, a matching FeedbackAnalysis row is created
+ * and linked back to this one.
+ */
 @Entity
 @Table(name="feedback")
 @Data

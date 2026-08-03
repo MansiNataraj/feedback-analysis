@@ -14,10 +14,21 @@ import com.example.feedbackAnalysis.exception.InvalidCsvException;
 
 import lombok.extern.slf4j.Slf4j;
 
+/**
+ * Checks an uploaded file is usable BEFORE we try to actually read
+ * its rows (see CsvReaderService) - is it present, is it a .csv file,
+ * and does it have the "message" column we need.
+ */
 @Slf4j
 @Service
 public class CsvValidationService {
 
+    /**
+     * Throws an InvalidCsvException with a clear reason if the file
+     * is missing, isn't a .csv file, has no header row, or is missing
+     * the required "message" column. Does nothing if the file looks
+     * usable.
+     */
     public void validateFile(MultipartFile file){
         if(file==null || file.isEmpty()){
             log.warn("CSV upload rejected: file is empty");

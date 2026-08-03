@@ -62,14 +62,17 @@ public class PieChartService {
         return colors;
     }
 
+    /** Draws the sentiment pie chart (green/blue/red) as PNG bytes. */
     public byte[] generateSentimentChart(Map<String, Integer> data) throws IOException {
         return drawPieChart(data, this::colorForSentiment);
     }
 
+    /** Draws the urgency pie chart (red/orange/yellow) as PNG bytes. */
     public byte[] generateUrgencyChart(Map<String, Integer> data) throws IOException {
         return drawPieChart(data, this::colorForUrgency);
     }
 
+    /** Draws the category pie chart (rotating palette) as PNG bytes. */
     public byte[] generateCategoryChart(Map<String, Integer> data) throws IOException {
         return drawPieChart(data, this::colorForCategory);
     }

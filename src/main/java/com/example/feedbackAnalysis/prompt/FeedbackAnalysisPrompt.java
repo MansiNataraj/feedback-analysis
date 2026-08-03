@@ -1,5 +1,10 @@
 package com.example.feedbackAnalysis.prompt;
 
+/**
+ * Builds the system prompt sent to the AI for classifying feedback -
+ * the categories/sentiment/urgency rules and the exact JSON shape we
+ * expect back.
+ */
 public class FeedbackAnalysisPrompt {
 
     /**

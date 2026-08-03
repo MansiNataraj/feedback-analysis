@@ -78,11 +78,13 @@ public class WebController {
         this.userFeedbackService = userFeedbackService;
     }
 
-    // This is the very first page anyone sees. It just shows 2
-    // buttons - one for a regular user (single ticket submission
-    // only) and one for the CX team (the full dashboard). No real
-    // login/authentication happens here - it's just a simple fork in
-    // the road so each type of visitor lands on the right page.
+    /**
+     * The very first page anyone sees. It just shows 2 buttons - one
+     * for a regular user (single ticket submission only) and one for
+     * the CX team (the full dashboard). No real login/authentication
+     * happens here - it's just a simple fork in the road so each type
+     * of visitor lands on the right page.
+     */
     @GetMapping("/")
     public String home() {
         return "landing";
@@ -98,18 +100,21 @@ public class WebController {
     // A user can only submit one ticket at a time here - no CSV
     // upload, no analysis button, no dashboard. That's all CX-only.
 
+    /** Shows the single-ticket submission form for regular users. */
     @GetMapping("/user/submit")
     public String userSubmitPage(Model model) {
         model.addAttribute("serverStartedAt", serverStartupInfo.getStartedAt());
         return "user-submit";
     }
 
-    // Handles the "submit one ticket" form on the user page.
-    // The HTML form already has a "required" attribute on the
-    // textarea, but that only stops a normal click in a browser - it
-    // doesn't stop someone submitting the form some other way with an
-    // empty or whitespace-only message. So we check again here, on
-    // the server, which can't be skipped.
+    /**
+     * Handles the "submit one ticket" form on the user page. The HTML
+     * form already has a "required" attribute on the textarea, but
+     * that only stops a normal click in a browser - it doesn't stop
+     * someone submitting the form some other way with an empty or
+     * whitespace-only message. So we check again here, on the server,
+     * which can't be skipped.
+     */
     @PostMapping("/user/submit")
     public String submitUserTicket(@RequestParam String message, RedirectAttributes redirectAttributes) {
         if (message == null || message.trim().isEmpty()) {
@@ -139,10 +144,12 @@ public class WebController {
 
     // ---------- CX TEAM SIDE ----------
 
-    // The CX team's landing page. This used to also have a "submit
-    // one message" form, but that's now only on the user side (see
-    // above) - the CX team's job here is uploading a batch (CSV) and
-    // kicking off analysis.
+    /**
+     * The CX team's landing page. This used to also have a "submit
+     * one message" form, but that's now only on the user side (see
+     * above) - the CX team's job here is uploading a batch (CSV) and
+     * kicking off analysis.
+     */
     @GetMapping("/submit")
     public String submitPage(Model model) {
         // How many feedback rows are still waiting to be analysed.
@@ -153,9 +160,11 @@ public class WebController {
         return "submit";
     }
 
-    // Shows every ticket sitting in the user inbox (see UserFeedback)
-    // that hasn't been exported yet, with a button to export the
-    // whole list as a CSV file.
+    /**
+     * Shows every ticket sitting in the user inbox (see UserFeedback)
+     * that hasn't been exported yet, with a button to export the
+     * whole list as a CSV file.
+     */
     @GetMapping("/submit/unprocessed")
     public String unprocessedTicketsPage(Model model) {
         List<UserFeedback> unprocessed = userFeedbackService.getAllTickets();
@@ -164,12 +173,14 @@ public class WebController {
         return "unprocessed-tickets";
     }
 
-    // Downloads every ticket currently in the user inbox as a CSV
-    // file, then deletes them from the inbox so they don't show up
-    // again next time (see UserFeedbackService.deleteTickets). We use
-    // the same commons-csv library already used to READ uploaded CSVs
-    // (see CsvReaderService) - here we just use it to WRITE one
-    // instead, straight to the response so the browser downloads it.
+    /**
+     * Downloads every ticket currently in the user inbox as a CSV
+     * file, then deletes them from the inbox so they don't show up
+     * again next time (see UserFeedbackService.deleteTickets). We use
+     * the same commons-csv library already used to READ uploaded CSVs
+     * (see CsvReaderService) - here we just use it to WRITE one
+     * instead, straight to the response so the browser downloads it.
+     */
     @GetMapping("/submit/unprocessed/export")
     public void exportUnprocessedTickets(HttpServletResponse response) throws IOException {
         List<UserFeedback> tickets = userFeedbackService.getAllTickets();
@@ -188,7 +199,7 @@ public class WebController {
         log.info("Exported {} tickets as CSV and removed them from the inbox", tickets.size());
     }
 
-    // Handles the "upload a CSV file" form.
+    /** Handles the "upload a CSV file" form. */
     @PostMapping("/submit/upload")
     public String uploadCsv(@RequestParam("file") MultipartFile file, RedirectAttributes redirectAttributes) {
         try {
@@ -204,7 +215,7 @@ public class WebController {
         return "redirect:/submit";
     }
 
-    // Handles the "Start Analysis" button.
+    /** Handles the "Start Analysis" button. */
     @PostMapping("/submit/analyze")
     public String startAnalysis(RedirectAttributes redirectAttributes) {
         log.info("Batch analysis started");
@@ -225,6 +236,12 @@ public class WebController {
 
     // ---------- ANALYTICS PAGE ----------
 
+    /**
+     * Builds the analytics dashboard: picks the date range (day,
+     * range, or month - defaulting to the past 7 days), then gathers
+     * the AI summary, recurring themes, dashboard counts, chart
+     * colors, and a page of recently analysed feedback for that range.
+     */
     @GetMapping("/analytics")
     public String analytics(
             @RequestParam(required = false) String mode,

@@ -1,5 +1,9 @@
 package com.example.feedbackAnalysis.enums;
 
+/**
+ * The fixed list of categories the AI is allowed to classify feedback
+ * into (see FeedbackAnalysisPrompt for the full description of each).
+ */
 public enum Category {
     BILLING("Billing"),
     TECHNICAL_ISSUE("Technical Issue"),
@@ -18,6 +22,7 @@ public enum Category {
         this.displayName = displayName;
     }
 
+    /** The friendly, human-readable name shown on screen (e.g. "Technical Issue"). */
     public String getDisplayName() {
         return displayName;
     }

@@ -180,6 +180,3 @@ exception/    - custom error types (InvalidCsvException, AiServiceException)
 resources/templates/ - the HTML pages (Thymeleaf)
 resources/static/css - the one stylesheet used by every page
 ```
-
-See `ACCURACY_TESTING.md` for a guide to manually testing how accurate
-the AI classification is.

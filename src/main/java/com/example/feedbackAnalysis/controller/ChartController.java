@@ -30,6 +30,7 @@ public class ChartController {
         this.pieChartService = pieChartService;
     }
 
+    /** GET /feedback/chart/sentiment?from=...&to=... - the sentiment pie chart PNG. */
     @GetMapping(value = "/sentiment", produces = MediaType.IMAGE_PNG_VALUE)
     public byte[] sentimentChart(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -38,6 +39,7 @@ public class ChartController {
         return pieChartService.generateSentimentChart(dashboard.getSentimentCounts());
     }
 
+    /** GET /feedback/chart/category?from=...&to=... - the category pie chart PNG. */
     @GetMapping(value = "/category", produces = MediaType.IMAGE_PNG_VALUE)
     public byte[] categoryChart(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
@@ -46,6 +48,7 @@ public class ChartController {
         return pieChartService.generateCategoryChart(dashboard.getCategoryCounts());
     }
 
+    /** GET /feedback/chart/urgency?from=...&to=... - the urgency pie chart PNG. */
     @GetMapping(value = "/urgency", produces = MediaType.IMAGE_PNG_VALUE)
     public byte[] urgencyChart(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
