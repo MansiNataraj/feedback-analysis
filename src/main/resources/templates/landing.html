@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Feedback Analysis</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<!--
+    This is the very first page anyone sees when they open the site.
+    It doesn't have the sidebar that the CX pages have - it's just a
+    simple fork in the road with 2 plain links (styled to look like
+    big buttons). There's no real login/password here, just a way to
+    send a regular user one direction and the CX team the other.
+-->
+<div class="standalone-page">
+
+    <h1>Feedback Analysis</h1>
+    <p class="text-muted">Who's visiting?</p>
+
+    <div class="role-buttons">
+
+        <a class="role-button" th:href="@{/user/submit}">
+            Login as User
+            <span class="role-subtext">Submit a single feedback ticket</span>
+        </a>
+
+        <a class="role-button" th:href="@{/submit}">
+            Login as CX Team
+            <span class="role-subtext">Upload, analyze &amp; view feedback</span>
+        </a>
+
+    </div>
+
+</div>
+
+</body>
+</html>

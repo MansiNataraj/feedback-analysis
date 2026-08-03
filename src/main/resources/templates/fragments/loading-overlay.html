@@ -15,7 +15,13 @@
          you can't accidentally click the same button twice while the
          first click is still being processed.
 -->
-<div th:fragment="overlay" id="loadingOverlay" class="loading-overlay">
+<!--
+    "homePage" is the page this tab should be sent back to if the
+    server gets restarted while it's sitting open (see the script
+    below). Pass it in when including this fragment, e.g.:
+        th:replace="~{fragments/loading-overlay :: overlay('/submit')}"
+-->
+<div th:fragment="overlay(homePage)" id="loadingOverlay" class="loading-overlay">
     <div class="spinner"></div>
 </div>
 
@@ -51,12 +57,14 @@
 -->
 <script th:inline="javascript">
     var serverStartedAtOnLoad = /*[[${serverStartedAt}]]*/ 0;
+    var homePageUrl = /*[[${homePage}]]*/ '/submit';
 
     // Every 5 seconds, quietly ask the server "when did you start?"
     // If the answer is different from the value we got when THIS page
     // first loaded, the server must have been restarted while this
-    // tab was sitting open - so we send the tab back to the Submit
-    // Feedback page, which is the page we always want to start from.
+    // tab was sitting open - so we send the tab back to this page's
+    // own "home" (whatever was passed in as homePage), which is the
+    // page we always want that kind of tab to start from.
     setInterval(function () {
         fetch("/system/startup-time")
             .then(function (response) {
@@ -64,7 +72,7 @@
             })
             .then(function (currentStartedAt) {
                 if (currentStartedAt !== String(serverStartedAtOnLoad)) {
-                    window.location.href = "/submit";
+                    window.location.href = homePageUrl;
                 }
             })
             .catch(function () {

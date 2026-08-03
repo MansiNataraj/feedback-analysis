@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Submit Feedback</title>
+    <title>Upload Feedback CSV</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
 </head>
 <body>
@@ -15,38 +15,27 @@
 
     <main class="main-content">
 
-        <h1>Submit Feedback</h1>
+        <h1>Upload Feedback CSV</h1>
 
         <!-- This message only shows up right after you submit something. -->
         <p th:if="${message}" th:text="${message}" class="flash-message"></p>
 
-        <h2>Step 1: Add feedback</h2>
+        <h2>Step 1: Upload a CSV of tickets</h2>
 
         <!--
-            "submit-row" (defined in style.css) puts these two cards side
-            by side instead of one on top of the other.
+            Single tickets are submitted by users themselves on the
+            user-facing page now (see /user/submit) - the CX team only
+            deals with batches here, uploaded as a CSV.
         -->
-        <div class="submit-row">
-
-            <div class="card">
-                <h3>Upload a CSV file</h3>
-                <form th:action="@{/submit/upload}" method="post" enctype="multipart/form-data">
-                    <!-- "required" is plain HTML - the browser itself will
-                         block submitting this form until a file is chosen.
-                         No JavaScript. -->
-                    <input type="file" name="file" accept=".csv" required>
-                    <button type="submit">Upload CSV</button>
-                </form>
-            </div>
-
-            <div class="card">
-                <h3>Submit a feedback message</h3>
-                <form th:action="@{/submit/feedback}" method="post">
-                    <textarea name="message" rows="4" placeholder="Type the feedback message here..." required></textarea>
-                    <button type="submit">Submit Feedback</button>
-                </form>
-            </div>
-
+        <div class="card">
+            <h3>Upload a CSV file</h3>
+            <form th:action="@{/submit/upload}" method="post" enctype="multipart/form-data">
+                <!-- "required" is plain HTML - the browser itself will
+                     block submitting this form until a file is chosen.
+                     No JavaScript. -->
+                <input type="file" name="file" accept=".csv" required>
+                <button type="submit">Upload CSV</button>
+            </form>
         </div>
 
         <h2>Step 2: Analyze</h2>
@@ -75,7 +64,7 @@
 
 </div>
 
-<div th:replace="~{fragments/loading-overlay :: overlay}"></div>
+<div th:replace="~{fragments/loading-overlay :: overlay('/submit')}"></div>
 
 </body>
 </html>

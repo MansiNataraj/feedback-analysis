@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Unprocessed Tickets</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="layout">
+
+    <!-- Same sidebar file as every other CX page - see
+         fragments/sidebar.html. -->
+    <nav th:replace="~{fragments/sidebar :: sidebar}"></nav>
+
+    <main class="main-content">
+
+        <h1>Unprocessed Tickets</h1>
+
+        <p>
+            Tickets submitted by users, waiting to be exported:
+            <strong th:text="${#lists.size(unprocessed)}"></strong>
+        </p>
+
+        <!--
+            A plain GET form - clicking the button just downloads the
+            CSV file, the same way clicking a normal download link
+            would. No JavaScript needed.
+
+            Exporting also removes these tickets from this inbox (see
+            WebController.exportUnprocessedTickets), so re-upload the
+            downloaded CSV through "Upload CSV" if you still want them
+            sent through AI analysis.
+        -->
+        <form th:action="@{/submit/unprocessed/export}" method="get">
+            <button type="submit" th:disabled="${#lists.isEmpty(unprocessed)}">Export as CSV</button>
+        </form>
+
+        <table class="feedback-table">
+            <thead>
+                <tr>
+                    <th class="col-message">Message</th>
+                    <th class="col-narrow">Submitted</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="ticket : ${unprocessed}">
+                    <td class="col-message" th:text="${ticket.message}"></td>
+                    <td class="col-narrow" th:text="${ticket.submittedAt}"></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p th:if="${#lists.isEmpty(unprocessed)}" class="text-muted">
+            Nothing waiting right now - the inbox is empty.
+        </p>
+
+    </main>
+
+</div>
+
+<div th:replace="~{fragments/loading-overlay :: overlay('/submit')}"></div>
+
+</body>
+</html>

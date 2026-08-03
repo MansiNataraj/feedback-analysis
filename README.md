@@ -8,19 +8,27 @@ recurring themes.
 
 ## What it does
 
-1. You submit feedback - either type one message, or upload a CSV file
-   of many messages at once.
-2. You click "Start Analysis" - the app sends each unprocessed message
-   to OpenAI, which returns a category, sentiment, urgency level,
-   short theme, and a one-line reason for its decision.
-3. The Analytics page lets you pick a date range (a specific day,
-   between two dates, or a whole month - it defaults to the past 7
-   days) and shows:
-   - an AI-written plain-English summary of that period
-   - a list of the themes that came up more than once
-   - pie charts for sentiment, category, and urgency
-   - a paginated table of the individual feedback and how it was
-     classified
+Opening the site shows one simple choice: "Login as User" or "Login
+as CX Team" (there's no real password/authentication - it's just a
+fork in the road so each type of visitor lands on the right page).
+
+- **A regular user** only sees one page - a single form to submit one
+  piece of feedback. Nothing else.
+- **The CX team** gets the full dashboard:
+  1. Upload a CSV file of many feedback messages at once.
+  2. Click "Start Analysis" - the app sends each unprocessed message
+     to OpenAI, which returns a category, sentiment, urgency level,
+     short theme, and a one-line reason for its decision.
+  3. Check the "Unprocessed Tickets" page any time to see what's still
+     waiting to be analyzed, and export that list as a CSV file.
+  4. The Analytics page lets you pick a date range (a specific day,
+     between two dates, or a whole month - it defaults to the past 7
+     days) and shows:
+     - an AI-written plain-English summary of that period
+     - a list of the themes that came up more than once
+     - pie charts for sentiment, category, and urgency
+     - a paginated table of the individual feedback and how it was
+       classified
 
 ## Requirements
 
@@ -78,15 +86,18 @@ recurring themes.
    The first time it starts, Hibernate will automatically create the
    database tables for you (`spring.jpa.hibernate.ddl-auto=update`).
 
-4. Open `http://localhost:8080/` in your browser. It redirects
-   straight to the Submit Feedback page.
+4. Open `http://localhost:8080/` in your browser. You'll land on the
+   "Login as User" / "Login as CX Team" page.
 
 ## Pages
 
 | Page | URL | What it's for |
 |---|---|---|
-| Submit Feedback | `/submit` | Upload a CSV, type in one message, or click "Start Analysis" |
-| Analytics | `/analytics` | Dashboard: date filters, AI summary, recurring themes, pie charts, feedback table |
+| Home | `/` | The "Login as User" / "Login as CX Team" landing page |
+| Submit a ticket (user) | `/user/submit` | Regular users submit one feedback message here - nothing else |
+| Upload CSV (CX) | `/submit` | Upload a CSV of feedback and click "Start Analysis" |
+| Unprocessed Tickets (CX) | `/submit/unprocessed` | See everything still waiting to be analyzed, and export it as a CSV |
+| Analytics (CX) | `/analytics` | Dashboard: date filters, AI summary, recurring themes, pie charts, feedback table |
 
 ## How classification picks its examples
 

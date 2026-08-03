@@ -457,6 +457,83 @@ button:disabled {
     }
 }
 
+/* Pushed to the bottom of the sidebar (the sidebar is a flex column,
+   so margin-top: auto shoves this one link all the way down). */
+.sidebar-back-link {
+    margin-top: auto;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/* ============================================================
+   LANDING PAGE - the very first "who are you" page, and the
+   standalone USER SUBMIT page (both have no sidebar, just a
+   simple centered box, so they share these styles).
+   ============================================================ */
+
+.standalone-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    text-align: center;
+}
+
+.standalone-page .card {
+    max-width: 480px;
+    width: 100%;
+    text-align: left;
+}
+
+.standalone-page h1 {
+    border-bottom: none;
+}
+
+/* The two big "Login as ..." choices on the landing page. */
+.role-buttons {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 25px;
+}
+
+.role-button {
+    display: block;
+    background-color: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 30px 35px;
+    min-width: 220px;
+    color: var(--text);
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.role-button:hover {
+    background-color: var(--card-bg-alt);
+    border-color: var(--accent);
+    text-decoration: none;
+}
+
+.role-button .role-subtext {
+    display: block;
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: normal;
+}
+
+/* A plain link back to the previous "step" (e.g. landing page),
+   styled a little more subtly than the main body text. */
+.back-link {
+    display: inline-block;
+    margin-bottom: 15px;
+    color: var(--text-muted);
+}
+
 /* ============================================================
    RESPONSIVE: on smaller screens, stack the row layouts so
    nothing overflows or gets squeezed unreadably.

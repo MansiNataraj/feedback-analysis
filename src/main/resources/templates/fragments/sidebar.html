@@ -14,9 +14,14 @@
 
     <div class="sidebar-title">Feedback Analysis</div>
 
-    <a th:href="@{/submit}">Submit Feedback</a>
+    <a th:href="@{/submit}">Upload CSV</a>
+    <a th:href="@{/submit/unprocessed}">Unprocessed Tickets</a>
     <a th:href="@{/analytics}">View Analytics</a>
     <a th:href="@{/analytics#recent-feedback}">View Feedbacks</a>
+
+    <!-- Leaves the CX dashboard entirely and goes back to the very
+         first "who are you" page. -->
+    <a th:href="@{/}" class="sidebar-back-link">&larr; Back to Home</a>
 
 </nav>
 

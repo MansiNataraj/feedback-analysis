@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Submit Feedback</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<!--
+    The regular user's ONE and only page - just a single form to send
+    in one piece of feedback. No CSV upload, no "Start Analysis"
+    button, no dashboard - all of that is CX-team-only (see
+    WebController and templates/submit.html).
+-->
+<div class="standalone-page">
+
+    <a class="back-link" th:href="@{/}">&larr; Back to Home</a>
+
+    <h1>Submit Feedback</h1>
+
+    <!-- This message only shows up right after you submit something. -->
+    <p th:if="${message}" th:text="${message}" class="flash-message"></p>
+
+    <div class="card">
+        <form th:action="@{/user/submit}" method="post">
+            <textarea name="message" rows="5" placeholder="Type your feedback here..." required></textarea>
+            <button type="submit">Submit Feedback</button>
+        </form>
+    </div>
+
+</div>
+
+<div th:replace="~{fragments/loading-overlay :: overlay('/user/submit')}"></div>
+
+</body>
+</html>

@@ -1,5 +1,6 @@
 package com.example.feedbackAnalysis.controller;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -7,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVPrinter;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -17,9 +20,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 import com.example.feedbackAnalysis.dto.DashboardResponse;
 import com.example.feedbackAnalysis.entity.Feedback;
 import com.example.feedbackAnalysis.entity.FeedbackAnalysis;
+import com.example.feedbackAnalysis.entity.UserFeedback;
 import com.example.feedbackAnalysis.enums.Category;
 import com.example.feedbackAnalysis.exception.AiServiceException;
 import com.example.feedbackAnalysis.exception.InvalidCsvException;
@@ -31,6 +37,7 @@ import com.example.feedbackAnalysis.service.FeedbackService;
 import com.example.feedbackAnalysis.service.OpenAiService;
 import com.example.feedbackAnalysis.service.PieChartService;
 import com.example.feedbackAnalysis.service.ServerStartupInfo;
+import com.example.feedbackAnalysis.service.UserFeedbackService;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -51,6 +58,7 @@ public class WebController {
     private final CsvValidationService csvValidationService;
     private final CsvReaderService csvReaderService;
     private final ServerStartupInfo serverStartupInfo;
+    private final UserFeedbackService userFeedbackService;
 
     public WebController(FeedbackService feedbackService,
                           FeedbackProcessingService feedbackProcessingService,
@@ -58,7 +66,8 @@ public class WebController {
                           OpenAiService openAiService,
                           CsvValidationService csvValidationService,
                           CsvReaderService csvReaderService,
-                          ServerStartupInfo serverStartupInfo) {
+                          ServerStartupInfo serverStartupInfo,
+                          UserFeedbackService userFeedbackService) {
         this.feedbackService = feedbackService;
         this.feedbackProcessingService = feedbackProcessingService;
         this.feedbackAnalysisService = feedbackAnalysisService;
@@ -66,18 +75,18 @@ public class WebController {
         this.csvValidationService = csvValidationService;
         this.csvReaderService = csvReaderService;
         this.serverStartupInfo = serverStartupInfo;
+        this.userFeedbackService = userFeedbackService;
     }
 
-    // There's no separate home page anymore - a sidebar (see
-    // templates/fragments/sidebar.html) is now on every page instead.
-    // Opening the site at "/" just sends you straight to the submit
-    // page, since that's the default screen you want to see first.
+    // This is the very first page anyone sees. It just shows 2
+    // buttons - one for a regular user (single ticket submission
+    // only) and one for the CX team (the full dashboard). No real
+    // login/authentication happens here - it's just a simple fork in
+    // the road so each type of visitor lands on the right page.
     @GetMapping("/")
     public String home() {
-        return "redirect:/submit";
+        return "landing";
     }
-
-    // ---------- SUBMIT PAGE ----------
 
     // The longest a single feedback message is allowed to be. This
     // keeps the CSV upload path and the single-message form consistent
@@ -85,6 +94,55 @@ public class WebController {
     // AI in one go.
     private static final int MAX_MESSAGE_LENGTH = 2000;
 
+    // ---------- USER SIDE (regular customers) ----------
+    // A user can only submit one ticket at a time here - no CSV
+    // upload, no analysis button, no dashboard. That's all CX-only.
+
+    @GetMapping("/user/submit")
+    public String userSubmitPage(Model model) {
+        model.addAttribute("serverStartedAt", serverStartupInfo.getStartedAt());
+        return "user-submit";
+    }
+
+    // Handles the "submit one ticket" form on the user page.
+    // The HTML form already has a "required" attribute on the
+    // textarea, but that only stops a normal click in a browser - it
+    // doesn't stop someone submitting the form some other way with an
+    // empty or whitespace-only message. So we check again here, on
+    // the server, which can't be skipped.
+    @PostMapping("/user/submit")
+    public String submitUserTicket(@RequestParam String message, RedirectAttributes redirectAttributes) {
+        if (message == null || message.trim().isEmpty()) {
+            redirectAttributes.addFlashAttribute("message", "Feedback message cannot be empty.");
+            return "redirect:/user/submit";
+        }
+
+        if (message.trim().length() > MAX_MESSAGE_LENGTH) {
+            redirectAttributes.addFlashAttribute("message",
+                    "Feedback message is too long (max " + MAX_MESSAGE_LENGTH + " characters).");
+            return "redirect:/user/submit";
+        }
+
+        // This goes into its own "user_feedbacks" inbox table, NOT the
+        // main "feedback" table the AI analysis pipeline uses - see
+        // UserFeedback for why. The CX team exports this inbox as a
+        // CSV and re-uploads it through the normal CSV upload flow
+        // when they're ready to actually have it analyzed.
+        UserFeedback ticket = new UserFeedback();
+        ticket.setMessage(message.trim());
+        userFeedbackService.saveTicket(ticket);
+
+        log.info("New ticket submitted by a user (length: {} characters)", message.trim().length());
+        redirectAttributes.addFlashAttribute("message", "Your feedback has been submitted. Thank you!");
+        return "redirect:/user/submit";
+    }
+
+    // ---------- CX TEAM SIDE ----------
+
+    // The CX team's landing page. This used to also have a "submit
+    // one message" form, but that's now only on the user side (see
+    // above) - the CX team's job here is uploading a batch (CSV) and
+    // kicking off analysis.
     @GetMapping("/submit")
     public String submitPage(Model model) {
         // How many feedback rows are still waiting to be analysed.
@@ -95,32 +153,39 @@ public class WebController {
         return "submit";
     }
 
-    // Handles the "submit one feedback message" form.
-    // The HTML form already has a "required" attribute on the
-    // textarea, but that only stops a normal click in a browser - it
-    // doesn't stop someone submitting the form some other way with an
-    // empty or whitespace-only message. So we check again here, on
-    // the server, which can't be skipped.
-    @PostMapping("/submit/feedback")
-    public String submitOneFeedback(@RequestParam String message, RedirectAttributes redirectAttributes) {
-        if (message == null || message.trim().isEmpty()) {
-            redirectAttributes.addFlashAttribute("message", "Feedback message cannot be empty.");
-            return "redirect:/submit";
+    // Shows every ticket sitting in the user inbox (see UserFeedback)
+    // that hasn't been exported yet, with a button to export the
+    // whole list as a CSV file.
+    @GetMapping("/submit/unprocessed")
+    public String unprocessedTicketsPage(Model model) {
+        List<UserFeedback> unprocessed = userFeedbackService.getAllTickets();
+        model.addAttribute("unprocessed", unprocessed);
+        model.addAttribute("serverStartedAt", serverStartupInfo.getStartedAt());
+        return "unprocessed-tickets";
+    }
+
+    // Downloads every ticket currently in the user inbox as a CSV
+    // file, then deletes them from the inbox so they don't show up
+    // again next time (see UserFeedbackService.deleteTickets). We use
+    // the same commons-csv library already used to READ uploaded CSVs
+    // (see CsvReaderService) - here we just use it to WRITE one
+    // instead, straight to the response so the browser downloads it.
+    @GetMapping("/submit/unprocessed/export")
+    public void exportUnprocessedTickets(HttpServletResponse response) throws IOException {
+        List<UserFeedback> tickets = userFeedbackService.getAllTickets();
+
+        response.setContentType("text/csv");
+        response.setHeader("Content-Disposition", "attachment; filename=unprocessed_tickets.csv");
+
+        try (CSVPrinter csvPrinter = new CSVPrinter(response.getWriter(),
+                CSVFormat.DEFAULT.builder().setHeader("id", "message", "date").build())) {
+            for (UserFeedback ticket : tickets) {
+                csvPrinter.printRecord(ticket.getId(), ticket.getMessage(), ticket.getSubmittedAt());
+            }
         }
 
-        if (message.trim().length() > MAX_MESSAGE_LENGTH) {
-            redirectAttributes.addFlashAttribute("message",
-                    "Feedback message is too long (max " + MAX_MESSAGE_LENGTH + " characters).");
-            return "redirect:/submit";
-        }
-
-        Feedback feedback = new Feedback();
-        feedback.setMessage(message.trim());
-        feedbackService.saveFeedback(feedback);
-
-        log.info("New feedback submitted (length: {} characters)", message.trim().length());
-        redirectAttributes.addFlashAttribute("message", "Feedback submitted.");
-        return "redirect:/submit";
+        userFeedbackService.deleteTickets(tickets);
+        log.info("Exported {} tickets as CSV and removed them from the inbox", tickets.size());
     }
 
     // Handles the "upload a CSV file" form.
