@@ -48,7 +48,7 @@ public class FeedbackProcessingService {
     }
 
 
-    @Value("${feedback.processing.batch-size:3}")
+    @Value("${feedback.processing.batch-size:10}")
     private int batchSize;
 
     public List<Feedback> createBatch(){

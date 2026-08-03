@@ -60,7 +60,8 @@ public class FeedbackAnalysisPrompt {
             Provide a short phrase (2-5 words) summarizing the main topic of the message.
 
             ### 5. Reasoning
-            Explain in one concise sentence why the message was classified this way.
+            Explain in one concise sentence, 20 words or fewer, why the
+            message was classified this way.
 
             Important Rules:
             - Use only the allowed values for Category, Sentiment, and Urgency.

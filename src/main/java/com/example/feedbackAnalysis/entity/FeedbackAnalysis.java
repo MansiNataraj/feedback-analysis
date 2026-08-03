@@ -4,6 +4,7 @@ import com.example.feedbackAnalysis.enums.Category;
 import com.example.feedbackAnalysis.enums.Sentiment;
 import com.example.feedbackAnalysis.enums.Urgency;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -43,9 +44,15 @@ public class FeedbackAnalysis {
     private Urgency urgency;
 
     @NotBlank
+    @Column(length = 500)
     private String theme;
 
+    // The AI's one-line explanation of why it chose this
+    // category/sentiment/urgency. It's supposed to be short, but the
+    // model doesn't always stick to that, so we give it plenty of
+    // room instead of risking a database error on every analysis run.
     @NotBlank
+    @Column(length = 1000)
     private String reasoning;
     
 }

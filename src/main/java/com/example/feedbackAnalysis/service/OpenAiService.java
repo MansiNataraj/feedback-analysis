@@ -201,7 +201,10 @@ public class OpenAiService {
             analysis.setSentiment(Sentiment.valueOf(node.get("sentiment").asText().trim().toUpperCase()));
             analysis.setUrgency(Urgency.valueOf(node.get("urgency").asText().trim().toUpperCase()));
             analysis.setTheme(node.get("theme").asText());
-            analysis.setReasoning(node.get("reasoning").asText());
+            // The prompt already asks the AI to keep this to 20 words
+            // or fewer, but we can't fully rely on it to always listen
+            // - so we cut it down ourselves too, just in case.
+            analysis.setReasoning(limitToWords(node.get("reasoning").asText(), 20));
             return analysis;
         } catch (Exception e) {
             // This means the AI replied, but not in the JSON shape we
@@ -211,6 +214,20 @@ public class OpenAiService {
             log.error("Could not understand the AI's response: {}", rawResponse, e);
             throw new AiServiceException("The AI returned an unexpected response and it could not be understood. Please try again.", e);
         }
+    }
+
+    /**
+     * Keeps only the first {@code maxWords} words of the given text.
+     * Used to guarantee the "reasoning" field never comes back longer
+     * than we asked for, even if the AI doesn't follow the word-limit
+     * instruction in the prompt.
+     */
+    private String limitToWords(String text, int maxWords) {
+        String[] words = text.trim().split("\\s+");
+        if (words.length <= maxWords) {
+            return text.trim();
+        }
+        return String.join(" ", java.util.Arrays.copyOfRange(words, 0, maxWords)) + "...";
     }
 
     private Category parseCategory(String raw) {

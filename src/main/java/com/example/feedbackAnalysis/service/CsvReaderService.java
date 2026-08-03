@@ -3,7 +3,9 @@ package com.example.feedbackAnalysis.service;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,6 +41,12 @@ public class CsvReaderService {
                     .builder()
                     .setHeader()
                     .setSkipHeaderRecord(true)
+                    // Some spreadsheet apps (e.g. Excel, Numbers) export
+                    // the header exactly as typed, like "Message" with a
+                    // capital M. Without this, record.get("message")
+                    // below would only match a lowercase "message"
+                    // column and fail on anything else.
+                    .setIgnoreHeaderCase(true)
                     .build()
                     .parse(br);
         ){
@@ -60,7 +68,7 @@ public class CsvReaderService {
                 LocalDateTime feedbackDate = null;
 
                 if(record.isMapped("date") && !record.get("date").trim().isEmpty()){
-                    feedbackDate = LocalDateTime.parse(record.get("date").trim());
+                    feedbackDate = parseFeedbackDate(record.get("date").trim(), record.getRecordNumber());
                 }
 
                 Feedback feedback = new Feedback();
@@ -77,5 +85,27 @@ public class CsvReaderService {
 
         log.info("Read {} feedback rows from uploaded CSV file", feedbacks.size());
         return feedbacks;
+    }
+
+    /**
+     * Accepts either a full date-and-time value (e.g.
+     * "2026-06-28T10:00:00") or just a plain date (e.g. "2026-06-28",
+     * which is what spreadsheet apps like Excel/Numbers usually
+     * export dates as). A plain date is treated as midnight on that
+     * day. Anything that isn't a valid date at all (e.g. a typo like
+     * "2026-13-45") is reported as a clear row-by-row error instead of
+     * crashing the whole upload.
+     */
+    private LocalDateTime parseFeedbackDate(String rawDate, long rowNumber) {
+        try {
+            return LocalDateTime.parse(rawDate);
+        } catch (DateTimeParseException e) {
+            try {
+                return LocalDate.parse(rawDate).atStartOfDay();
+            } catch (DateTimeParseException e2) {
+                log.warn("CSV row {} rejected: invalid date '{}'", rowNumber, rawDate);
+                throw new InvalidCsvException("Row " + rowNumber + ": '" + rawDate + "' is not a valid date");
+            }
+        }
     }
 }
