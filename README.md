@@ -180,3 +180,14 @@ exception/    - custom error types (InvalidCsvException, AiServiceException)
 resources/templates/ - the HTML pages (Thymeleaf)
 resources/static/css - the one stylesheet used by every page
 ```
+
+## Logs
+
+Every `log.info()`/`log.warn()`/`log.error()` call in the app (CSV
+uploads, AI calls, batch analysis, etc.) is written to `logs/feedbackAnalysis.log`
+in the project root, in addition to still printing to the terminal.
+Once that file reaches 10MB it "rolls over" into a new one, and old
+rolled-over files are automatically deleted after 7 days (or sooner if
+they add up to more than 100MB total) - see `application.properties`
+if you want to change any of those limits. The `logs/` folder is
+gitignored, so log files are never committed.
