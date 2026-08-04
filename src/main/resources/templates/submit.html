@@ -29,6 +29,12 @@
         -->
         <div class="card">
             <h3>Upload a CSV file</h3>
+            <p class="text-muted">
+                Please ensure the file has been pre-processed prior to upload:
+                it must include a <code>message</code> column, any date
+                information must be provided in a column named
+                <code>date</code>, and no message fields may be left empty.
+            </p>
             <form th:action="@{/submit/upload}" method="post" enctype="multipart/form-data">
                 <!-- "required" is plain HTML - the browser itself will
                      block submitting this form until a file is chosen.

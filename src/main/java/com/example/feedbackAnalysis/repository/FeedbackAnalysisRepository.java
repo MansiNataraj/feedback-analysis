@@ -18,18 +18,25 @@ import com.example.feedbackAnalysis.entity.FeedbackAnalysis;
 public interface FeedbackAnalysisRepository extends JpaRepository<FeedbackAnalysis, Long> {
 
     /**
-     * Finds all analysed feedback where the ORIGINAL feedback date
-     * falls between {@code start} and {@code end}. We join to the
-     * Feedback entity because the date is stored there, not on
-     * FeedbackAnalysis.
+     * Finds all analysed feedback that was IMPORTED INTO THIS APP
+     * (uploaded/submitted) between {@code start} and {@code end}. We
+     * filter on {@code importedAt} rather than the original
+     * {@code feedbackDate} because {@code feedbackDate} is optional
+     * (only set if a CSV upload included a "date" column) and would
+     * otherwise silently hide analysed feedback that has no original
+     * date at all. {@code importedAt} is always set automatically, so
+     * every analysed feedback item is guaranteed to show up under
+     * whichever day/range it was actually brought into the app. We
+     * join to the Feedback entity because the date is stored there,
+     * not on FeedbackAnalysis.
      */
     @Query("""
         SELECT fa FROM FeedbackAnalysis fa
         JOIN fa.feedback f
-        WHERE f.feedbackDate BETWEEN :start AND :end
-        ORDER BY f.feedbackDate
+        WHERE f.importedAt BETWEEN :start AND :end
+        ORDER BY f.importedAt
     """)
-    List<FeedbackAnalysis> findByFeedbackDateBetween(
+    List<FeedbackAnalysis> findByImportedAtBetween(
             @Param("start") LocalDateTime start,
             @Param("end") LocalDateTime end);
 

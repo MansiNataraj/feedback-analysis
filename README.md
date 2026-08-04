@@ -16,14 +16,17 @@ fork in the road so each type of visitor lands on the right page).
   piece of feedback. Nothing else.
 - **The CX team** gets the full dashboard:
   1. Upload a CSV file of many feedback messages at once.
-  2. Click "Start Analysis" - the app sends each unprocessed message
-     to OpenAI, which returns a category, sentiment, urgency level,
-     short theme, and a one-line reason for its decision.
+  2. Click "Start Analysis" - the app sends a whole batch of
+     unprocessed messages to OpenAI in a single request, which returns
+     a category, sentiment, urgency level, short theme, and a one-line
+     reason for its decision for each one.
   3. Check the "Unprocessed Tickets" page any time to see what's still
      waiting to be analyzed, and export that list as a CSV file.
   4. The Analytics page lets you pick a date range (a specific day,
      between two dates, or a whole month - it defaults to the past 7
-     days) and shows:
+     days). This filters by when feedback was **imported into the
+     app** (uploaded/submitted), not by any original date a CSV row
+     might have had - see "How the date filter works" below. It shows:
      - an AI-written plain-English summary of that period
      - a list of the themes that came up more than once
      - pie charts for sentiment, category, and urgency
@@ -35,10 +38,8 @@ fork in the road so each type of visitor lands on the right page).
 - Java 21
 - Maven (the project includes `./mvnw`, so you don't need Maven
   installed separately)
-- PostgreSQL running locally, with the `pgvector` extension installed
-  (https://github.com/pgvector/pgvector#installation), and a database
-  created for this project (the app expects it at
-  `localhost:5432/feedback_analysis` - see
+- PostgreSQL running locally, with a database created for this project
+  (the app expects it at `localhost:5432/feedback_analysis` - see
   `src/main/resources/application.properties` if you need to change
   this)
 - An OpenAI API key with some available credit
@@ -50,25 +51,6 @@ fork in the road so each type of visitor lands on the right page).
    createdb feedback_analysis
    ```
    (or create it however you normally manage Postgres databases)
-
-   Then enable the extensions the vector store needs (this is what
-   lets Postgres store and search embeddings, used for picking
-   few-shot examples - see "How classification picks its examples"
-   below). The Postgres server itself needs the `pgvector` extension
-   installed first (see
-   https://github.com/pgvector/pgvector#installation for your OS) -
-   once that's installed, run all three of these (as a Postgres
-   superuser - a regular app database user usually isn't allowed to
-   create extensions):
-   ```
-   psql -d feedback_analysis -c "CREATE EXTENSION IF NOT EXISTS vector;"
-   psql -d feedback_analysis -c "CREATE EXTENSION IF NOT EXISTS hstore;"
-   psql -d feedback_analysis -c "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";"
-   ```
-   (The app will also try to create these itself on startup, but
-   because it connects as the app's regular `DB_USERNAME` - not a
-   superuser - that only works if a superuser has already created them
-   once, as above.)
 
 2. In the project root, create a file named `.env` with:
    ```
@@ -99,31 +81,63 @@ fork in the road so each type of visitor lands on the right page).
 | Unprocessed Tickets (CX) | `/submit/unprocessed` | See everything still waiting to be analyzed, and export it as a CSV |
 | Analytics (CX) | `/analytics` | Dashboard: date filters, AI summary, recurring themes, pie charts, feedback table |
 
-## How classification picks its examples
+## How batch analysis works
 
-When a new feedback message is analysed, the app doesn't always show
-the AI the same 3 example messages. Instead:
+Clicking "Start Analysis" doesn't send one request per feedback
+message - it sends the *whole batch* to OpenAI in a single request
+(see `OpenAiService.analyzeFeedbackBatch()`), which is much cheaper
+and faster than one AI call per message:
 
-1. On startup, a small hand-labeled set of ~12 example messages (see
-   `FewShotExampleSeeder`) is turned into embeddings and saved into a
-   `vector_store` table in Postgres (using pgvector). This only
-   happens once - if that table already has rows, seeding is skipped.
-2. When a new message needs classifying, the app looks up the 3
-   saved examples whose embeddings are closest in meaning to the new
-   message, and includes those 3 as the worked examples in the prompt
-   (instead of 3 fixed ones every time).
+1. Every message in the batch is numbered ("1. ...", "2. ...") and
+   sent together in one prompt, along with a few fixed worked examples
+   (see `FeedbackAnalysisPrompt`).
+2. The AI is asked to return a JSON *array* with one result per
+   message, and each result includes an `"index"` field matching the
+   message number it belongs to.
+3. The app uses that `index` to match each result back to the right
+   Feedback row - not just the order the AI happened to list them in.
+4. If the AI ever returns the wrong number of results, or a
+   missing/duplicate index, the whole batch fails with a clear error
+   instead of silently saving mismatched results.
 
-This means a login-related complaint gets shown login-related
-examples, a billing complaint gets shown billing-related examples,
-and so on - which should make the classification a bit more accurate
-and consistent than always showing the same 3 unrelated examples.
+`feedback.processing.batch-size` (in `application.properties`)
+controls how many messages go into each request - a smaller batch
+size means more (but smaller/cheaper) requests; a bigger batch size
+means fewer, larger requests.
 
 ## CSV format
 
 The uploaded file must be a `.csv` with at least a `message` column.
-An optional `date` column (ISO format, e.g. `2026-08-01T10:00:00`) can
-be included too. See `sample_feedback.csv` in the project root for an
-example you can upload to try the app out.
+An optional `date` column (ISO format, e.g. `2026-08-01T10:00:00`, or
+just a plain date like `2026-08-01`) can be included too. See
+`sample_feedback.csv` in the project root for an example you can
+upload to try the app out.
+
+Note: this `date` column is just stored alongside the feedback for
+your own reference - it is **not** what the Analytics page filters
+by. See "How the date filter works" below.
+
+## How the date filter works
+
+Every Feedback row actually has two different dates:
+
+- `feedbackDate` - the OPTIONAL original date, only set if a CSV
+  upload included a `date` column with a value in it. This can be
+  missing (`null`) for plenty of feedback, especially anything
+  submitted through the user page, which has no date to give.
+- `importedAt` - the moment the feedback was brought into this app
+  (uploaded or submitted). This is always set automatically and is
+  never missing.
+
+The Analytics page's date filter (day / range / month, and the "past
+7 days" default) and the AI summary both filter by **`importedAt`**,
+not `feedbackDate`. This matters because a `NULL` value can never
+match a "between these two dates" filter - so if filtering used
+`feedbackDate`, any feedback without an original date would silently
+never show up on the Analytics page under ANY date range, even though
+it was fully analysed. Filtering by `importedAt` instead guarantees
+every analysed feedback item shows up under whichever day it was
+actually imported, regardless of whether it came with its own date.
 
 ## A few API endpoints (for testing with Postman, etc.)
 
@@ -153,14 +167,14 @@ example you can upload to try the app out.
   message the same classification every time. The specific model this
   project uses doesn't allow changing temperature at all (it rejects
   any value other than its own default), so consistency here relies
-  only on the detailed prompt and the similar examples pulled in via
-  pgvector (see "How classification picks its examples" above) - it
-  isn't as strongly enforced as it would be with a model that supports
-  a fixed temperature.
-- **The example bank is small (~12 examples).** With more labeled
-  examples added over time to `FewShotExampleSeeder`, the similarity
-  search has more to choose from and should get more accurate. Right
-  now, some categories only have 1-2 examples to match against.
+  only on the detailed prompt and worked examples in
+  `FeedbackAnalysisPrompt` - it isn't as strongly enforced as it would
+  be with a model that supports a fixed temperature.
+- **A very large batch size means a very large single prompt.**
+  Since the whole batch is sent as one request, an unusually large
+  `feedback.processing.batch-size` combined with long messages could
+  approach the model's context limit. The default batch size keeps
+  this comfortably out of range.
 - If the OpenAI API key is missing or invalid, or OpenAI can't be
   reached, the app shows a plain error message instead of crashing -
   but obviously no AI-based feature (analysis or summaries) will work

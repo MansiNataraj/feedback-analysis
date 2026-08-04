@@ -38,22 +38,27 @@ public class FeedbackProcessingService {
         log.info("Starting batch processing of unprocessed feedback (batch size: {})", batchSize);
 
         int totalProcessed = 0;
-        List<Feedback> process=createBatch();
-        while(!process.isEmpty()){
-            processSingleBatch(process);
-            totalProcessed += process.size();
-            process=createBatch();
+        List<Feedback> batch=createBatch();
+        while(!batch.isEmpty()){
+            processSingleBatch(batch);
+            totalProcessed += batch.size();
+            batch=createBatch();
         }
 
         log.info("Finished batch processing. Total feedback analysed: {}", totalProcessed);
     }
 
-    /** Sends every feedback item in this one batch to the AI and saves the result. */
-    public void processSingleBatch(List<Feedback> process){
-        for(Feedback feedback:process){
-            FeedbackAnalysis analysis=openAiService.analyzeFeedback(feedback);
-            analysis.setFeedback(feedback);
+    /**
+     * Sends this ENTIRE batch to the AI in one request (see
+     * OpenAiService.analyzeFeedbackBatch()) instead of one request per
+     * feedback item, then saves each result.
+     */
+    public void processSingleBatch(List<Feedback> batch){
+        List<FeedbackAnalysis> analyses = openAiService.analyzeFeedbackBatch(batch);
 
+        for (int i = 0; i < batch.size(); i++) {
+            FeedbackAnalysis analysis = analyses.get(i);
+            analysis.setFeedback(batch.get(i));
             feedbackAnalysisService.saveFeedbackAnalysis(analysis);
         }
     }

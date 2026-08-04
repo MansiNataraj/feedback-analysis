@@ -53,8 +53,8 @@ public class FeedbackAnalysisService {
     }
 
     /**
-     * Finds every analysed feedback whose ORIGINAL feedback date falls
-     * between {@code from} and {@code to} (both inclusive).
+     * Finds every analysed feedback that was IMPORTED (uploaded or
+     * submitted) between {@code from} and {@code to} (both inclusive).
      * {@code from} and {@code to} only have a day (like 2026-08-01),
      * so we turn them into a full start-of-day and end-of-day moment
      * before searching.
@@ -63,7 +63,7 @@ public class FeedbackAnalysisService {
         LocalDateTime start = from.atStartOfDay();               // e.g. 2026-08-01 00:00:00
         LocalDateTime end = LocalDateTime.of(to, LocalTime.MAX);  // e.g. 2026-08-05 23:59:59.999
 
-        return feedbackAnalysisRepository.findByFeedbackDateBetween(start, end);
+        return feedbackAnalysisRepository.findByImportedAtBetween(start, end);
     }
 
     /**
