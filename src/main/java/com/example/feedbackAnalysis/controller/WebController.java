@@ -36,7 +36,6 @@ import com.example.feedbackAnalysis.service.FeedbackProcessingService;
 import com.example.feedbackAnalysis.service.FeedbackService;
 import com.example.feedbackAnalysis.service.OpenAiService;
 import com.example.feedbackAnalysis.service.PieChartService;
-import com.example.feedbackAnalysis.service.ServerStartupInfo;
 import com.example.feedbackAnalysis.service.UserFeedbackService;
 
 import lombok.extern.slf4j.Slf4j;
@@ -57,8 +56,8 @@ public class WebController {
     private final OpenAiService openAiService;
     private final CsvValidationService csvValidationService;
     private final CsvReaderService csvReaderService;
-    private final ServerStartupInfo serverStartupInfo;
     private final UserFeedbackService userFeedbackService;
+    private final PieChartService pieChartService;
 
     public WebController(FeedbackService feedbackService,
                           FeedbackProcessingService feedbackProcessingService,
@@ -66,16 +65,16 @@ public class WebController {
                           OpenAiService openAiService,
                           CsvValidationService csvValidationService,
                           CsvReaderService csvReaderService,
-                          ServerStartupInfo serverStartupInfo,
-                          UserFeedbackService userFeedbackService) {
+                          UserFeedbackService userFeedbackService,
+                          PieChartService pieChartService) {
         this.feedbackService = feedbackService;
         this.feedbackProcessingService = feedbackProcessingService;
         this.feedbackAnalysisService = feedbackAnalysisService;
         this.openAiService = openAiService;
         this.csvValidationService = csvValidationService;
         this.csvReaderService = csvReaderService;
-        this.serverStartupInfo = serverStartupInfo;
         this.userFeedbackService = userFeedbackService;
+        this.pieChartService = pieChartService;
     }
 
     /**
@@ -103,7 +102,6 @@ public class WebController {
     /** Shows the single-ticket submission form for regular users. */
     @GetMapping("/user/submit")
     public String userSubmitPage(Model model) {
-        model.addAttribute("serverStartedAt", serverStartupInfo.getStartedAt());
         return "user-submit";
     }
 
@@ -156,7 +154,6 @@ public class WebController {
         // The "Start Analysis" button is only enabled when this is > 0.
         int unprocessedCount = feedbackService.getUnprocessedFeedbacks().size();
         model.addAttribute("unprocessedCount", unprocessedCount);
-        model.addAttribute("serverStartedAt", serverStartupInfo.getStartedAt());
         return "submit";
     }
 
@@ -169,7 +166,6 @@ public class WebController {
     public String unprocessedTicketsPage(Model model) {
         List<UserFeedback> unprocessed = userFeedbackService.getAllTickets();
         model.addAttribute("unprocessed", unprocessed);
-        model.addAttribute("serverStartedAt", serverStartupInfo.getStartedAt());
         return "unprocessed-tickets";
     }
 
@@ -189,7 +185,10 @@ public class WebController {
         response.setHeader("Content-Disposition", "attachment; filename=unprocessed_tickets.csv");
 
         try (CSVPrinter csvPrinter = new CSVPrinter(response.getWriter(),
-                CSVFormat.DEFAULT.builder().setHeader("id", "message", "date").build())) {
+                CSVFormat.DEFAULT.builder()
+                .setHeader("id", "message", "date")
+                .build()
+            )) {
             for (UserFeedback ticket : tickets) {
                 csvPrinter.printRecord(ticket.getId(), ticket.getMessage(), ticket.getSubmittedAt());
             }
@@ -346,7 +345,6 @@ public class WebController {
         model.addAttribute("sentimentColors", sentimentColors);
         model.addAttribute("urgencyColors", urgencyColors);
         model.addAttribute("categoryColors", categoryColors);
-        model.addAttribute("serverStartedAt", serverStartupInfo.getStartedAt());
 
         return "analytics";
     }

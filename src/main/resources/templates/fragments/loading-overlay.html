@@ -15,19 +15,23 @@
          you can't accidentally click the same button twice while the
          first click is still being processed.
 -->
-<!--
-    "homePage" is the page this tab should be sent back to if the
-    server gets restarted while it's sitting open (see the script
-    below). Pass it in when including this fragment, e.g.:
-        th:replace="~{fragments/loading-overlay :: overlay('/submit')}"
--->
-<div th:fragment="overlay(homePage)" id="loadingOverlay" class="loading-overlay">
+<div th:fragment="overlay" id="loadingOverlay" class="loading-overlay">
     <div class="spinner"></div>
 </div>
 
 <script>
     function showLoadingOverlay() {
         document.getElementById("loadingOverlay").classList.add("visible");
+
+        // On top of the overlay blocking clicks visually, also disable
+        // every button and dropdown on the page. This stops someone
+        // from clicking "Start Analysis" (or any other button/select)
+        // a second time while the first request is still being
+        // processed, which could otherwise send duplicate requests and
+        // overload the server.
+        document.querySelectorAll("button, select").forEach(function (el) {
+            el.disabled = true;
+        });
     }
 
     // Every <form> on the page (uploading a CSV, submitting feedback,
@@ -47,40 +51,6 @@
             }
         });
     });
-</script>
-
-<!--
-    "th:inline=javascript" lets us safely drop a server-side value
-    straight into a <script> tag using /*[[...]]*/. Here it writes the
-    exact moment the server started, as a plain number, into the
-    "serverStartedAtOnLoad" variable below.
--->
-<script th:inline="javascript">
-    var serverStartedAtOnLoad = /*[[${serverStartedAt}]]*/ 0;
-    var homePageUrl = /*[[${homePage}]]*/ '/submit';
-
-    // Every 5 seconds, quietly ask the server "when did you start?"
-    // If the answer is different from the value we got when THIS page
-    // first loaded, the server must have been restarted while this
-    // tab was sitting open - so we send the tab back to this page's
-    // own "home" (whatever was passed in as homePage), which is the
-    // page we always want that kind of tab to start from.
-    setInterval(function () {
-        fetch("/system/startup-time")
-            .then(function (response) {
-                return response.text();
-            })
-            .then(function (currentStartedAt) {
-                if (currentStartedAt !== String(serverStartedAtOnLoad)) {
-                    window.location.href = homePageUrl;
-                }
-            })
-            .catch(function () {
-                // The server is probably in the middle of restarting
-                // right now (so the request failed) - just try again
-                // on the next check instead of doing anything drastic.
-            });
-    }, 5000);
 </script>
 
 </body>
