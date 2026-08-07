@@ -20,7 +20,7 @@ import lombok.Data;
  *
  * Nothing in this table is ever analyzed by the AI directly. Instead,
  * the CX team exports everything here as a CSV (see
- * WebController.exportUserTickets()) and re-uploads that same CSV
+ * WebController.exportUnprocessedTickets()) and re-uploads that same CSV
  * through the normal "Upload CSV" flow, which is what actually saves
  * things into the "feedback" table for AI analysis. Once a batch of
  * tickets has been exported, it's deleted from this table so the

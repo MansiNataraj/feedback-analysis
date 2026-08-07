@@ -43,8 +43,8 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * This controller is different from FeedbackController: instead of
  * returning JSON, it returns the NAME of a Thymeleaf page to show
- * (like "home", "submit", "analytics"). Spring then finds the matching
- * .html file in src/main/resources/templates and renders it.
+ * (like "landing", "submit", "analytics"). Spring then finds the
+ * matching .html file in src/main/resources/templates and renders it.
  */
 @Slf4j
 @Controller
@@ -304,11 +304,22 @@ public class WebController {
             years.add(year);
         }
 
+        // The 3 pie charts, built as inline SVG markup (see
+        // PieChartService) so hovering over a slice shows a native
+        // browser tooltip with its label, count, and percentage - no
+        // JavaScript needed.
+        String sentimentChartSvg = pieChartService.generateSentimentChart(dashboard.getSentimentCounts());
+        String categoryChartSvg = pieChartService.generateCategoryChart(dashboard.getCategoryCounts());
+        String urgencyChartSvg = pieChartService.generateUrgencyChart(dashboard.getUrgencyCounts());
+
         model.addAttribute("mode", mode);
         model.addAttribute("rangeStart", rangeStart);
         model.addAttribute("rangeEnd", rangeEnd);
         model.addAttribute("dashboard", dashboard);
         model.addAttribute("summary", summary);
+        model.addAttribute("sentimentChartSvg", sentimentChartSvg);
+        model.addAttribute("categoryChartSvg", categoryChartSvg);
+        model.addAttribute("urgencyChartSvg", urgencyChartSvg);
         model.addAttribute("topThemes", topThemes);
         model.addAttribute("recentPage", recentPage);
         model.addAttribute("page", page);

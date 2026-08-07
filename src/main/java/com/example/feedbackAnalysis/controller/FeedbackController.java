@@ -1,6 +1,14 @@
 package com.example.feedbackAnalysis.controller;
 
+import java.time.LocalDate;
+import java.util.List;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.feedbackAnalysis.dto.DashboardResponse;
@@ -14,18 +22,6 @@ import com.example.feedbackAnalysis.service.OpenAiService;
 
 import jakarta.validation.Valid;
 
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-
-import java.time.LocalDate;
-import java.util.List;
-
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-
-
-
 /**
  * Plain REST/JSON endpoints for the feedback pipeline (handy for
  * testing with Postman) - saving feedback, running analysis, and
@@ -35,10 +31,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 @RestController
 @RequestMapping("/feedback")
 public class FeedbackController {
-    private FeedbackProcessingService feedbackProcessingService;
-    private FeedbackService feedbackService;
-    private FeedbackAnalysisService feedbackAnalysisService;
-    private OpenAiService openAiService;
+    private final FeedbackProcessingService feedbackProcessingService;
+    private final FeedbackService feedbackService;
+    private final FeedbackAnalysisService feedbackAnalysisService;
+    private final OpenAiService openAiService;
 
     public FeedbackController(FeedbackService feedbackService, FeedbackProcessingService feedbackProcessingService,FeedbackAnalysisService feedbackAnalysisService,OpenAiService openAiService){
         this.feedbackService=feedbackService;
@@ -67,16 +63,6 @@ public class FeedbackController {
             return "Feedback processing completed";
         } catch (AiServiceException e) {
             return "Feedback processing failed: " + e.getMessage();
-        }
-    }
-
-    /** POST /feedback/call - a quick manual test that just asks the AI a fixed question. */
-    @PostMapping("/call")
-    public String getResponse() {
-        try {
-            return openAiService.getResponse("what is sentiment analysis, explain in one sentence");
-        } catch (AiServiceException e) {
-            return e.getMessage();
         }
     }
 

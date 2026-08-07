@@ -51,27 +51,12 @@ public class OpenAiService {
     }
 
     /**
-     * Simple passthrough call, used for quick manual testing (e.g. /feedback/call).
-     */
-    public String getResponse(String message) {
-        try {
-            return chatClient.prompt()
-                    .user(message)
-                    .call()
-                    .content();
-        } catch (Exception e) {
-            log.error("OpenAI call failed in getResponse()", e);
-            throw new AiServiceException("Could not reach the AI service. Please check your OPENAI_API_KEY in .env and try again.", e);
-        }
-    }
-
-    /**
      * Takes a list of already-analysed feedback (for a chosen date range)
      * and asks the model to write one short, easy-to-read paragraph
      * summarizing it - main themes, overall mood, anything urgent.
      * This is plain text meant to be shown directly on a page (not a file).
      */
-    public String generateSummary(java.util.List<FeedbackAnalysis> analyses) {
+    public String generateSummary(List<FeedbackAnalysis> analyses) {
         if (analyses.isEmpty()) {
             return "There is no feedback in the selected date range.";
         }
@@ -221,11 +206,23 @@ public class OpenAiService {
         return String.join(" ", new ArrayList<>(Arrays.asList(words).subList(0, maxWords))) + "...";
     }
 
+    /**
+     * Turns the AI's free-text category (e.g. "UI/UX", "Login &
+     * Account") into the matching Category enum constant (e.g.
+     * UI_UX, IAM) by uppercasing it and swapping spaces/slashes for
+     * underscores, since that's how the enum constants are named.
+     */
     private Category parseCategory(String raw) {
         String normalized = raw.trim().toUpperCase().replace("/", "_").replace(" ", "_");
         return Category.valueOf(normalized);
     }
 
+    /**
+     * Some models wrap their JSON reply in a Markdown code block (for
+     * example ```json ... ```), even when explicitly asked not to.
+     * This strips that wrapping off, if present, so the rest of the
+     * code can always assume it's looking at plain JSON.
+     */
     private String stripCodeFences(String response) {
         String trimmed = response.trim();
         if (trimmed.startsWith("```")) {

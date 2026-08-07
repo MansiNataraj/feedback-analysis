@@ -67,6 +67,4 @@ public class CsvValidationService {
 
         log.info("CSV file '{}' passed validation", type);
     }
-
-
 }

@@ -29,7 +29,7 @@ import com.example.feedbackAnalysis.repository.FeedbackAnalysisRepository;
  */
 @Service
 public class FeedbackAnalysisService {
-    private FeedbackAnalysisRepository feedbackAnalysisRepository;
+    private final FeedbackAnalysisRepository feedbackAnalysisRepository;
 
     public FeedbackAnalysisService(FeedbackAnalysisRepository feedbackAnalysisRepository){
         this.feedbackAnalysisRepository=feedbackAnalysisRepository;

@@ -25,14 +25,19 @@
         <!--
             A plain GET form - clicking the button just downloads the
             CSV file, the same way clicking a normal download link
-            would. No JavaScript needed.
+            would.
 
             Exporting also removes these tickets from this inbox (see
             WebController.exportUnprocessedTickets), so re-upload the
             downloaded CSV through "Upload CSV" if you still want them
             sent through AI analysis.
+
+            "download-form" tells loading-overlay.html that this form
+            downloads a file instead of loading a new page, so the
+            overlay needs to be turned back off after a short delay
+            instead of waiting for a page that will never arrive.
         -->
-        <form th:action="@{/submit/unprocessed/export}" method="get">
+        <form th:action="@{/submit/unprocessed/export}" method="get" class="download-form">
             <button type="submit" th:disabled="${#lists.isEmpty(unprocessed)}">Export as CSV</button>
         </form>
 

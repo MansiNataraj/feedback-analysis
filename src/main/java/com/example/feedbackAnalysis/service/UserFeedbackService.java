@@ -24,10 +24,12 @@ public class UserFeedbackService {
         this.userFeedbackRepository = userFeedbackRepository;
     }
 
+    /** Saves one ticket a user just typed in to the inbox. */
     public UserFeedback saveTicket(UserFeedback ticket) {
         return userFeedbackRepository.save(ticket);
     }
 
+    /** Returns every ticket currently sitting in the inbox, waiting to be exported. */
     public List<UserFeedback> getAllTickets() {
         return userFeedbackRepository.findAll();
     }

@@ -133,10 +133,12 @@
             "chart-row" (defined in style.css) lays these three boxes out
             side by side instead of stacked on top of each other.
 
-            Each <img> points at a controller endpoint that draws a pie
-            chart on the server and sends back a picture (PNG) with just
-            the colored slices - no text, no title, no JavaScript or
-            charting library needed. The colored-box "legend" list below
+            Each chart is inline SVG markup built on the server (see
+            PieChartService) instead of a picture file - every slice has
+            a small hidden "title" bubble on it, which is a normal
+            HTML/SVG feature, so hovering over a slice shows its label,
+            count, and percentage as a native browser tooltip, with no
+            JavaScript involved. The colored-box "legend" list below
             each chart is plain HTML/CSS, built from the same numbers, so
             it always matches - that's the normal way real charts show
             what each color means.
@@ -145,7 +147,7 @@
 
             <div class="chart-box">
                 <h3>By Sentiment</h3>
-                <img th:src="@{/feedback/chart/sentiment(from=${rangeStart}, to=${rangeEnd})}" alt="Sentiment chart">
+                <div th:utext="${sentimentChartSvg}"></div>
                 <ul class="legend">
                     <li th:each="entry : ${dashboard.sentimentCounts}">
                         <span class="swatch" th:style="'background-color:' + ${sentimentColors[entry.key]}"></span>
@@ -156,7 +158,7 @@
 
             <div class="chart-box">
                 <h3>By Category</h3>
-                <img th:src="@{/feedback/chart/category(from=${rangeStart}, to=${rangeEnd})}" alt="Category chart">
+                <div th:utext="${categoryChartSvg}"></div>
                 <ul class="legend">
                     <li th:each="entry : ${dashboard.categoryCounts}">
                         <span class="swatch" th:style="'background-color:' + ${categoryColors[entry.key]}"></span>
@@ -167,7 +169,7 @@
 
             <div class="chart-box">
                 <h3>By Urgency</h3>
-                <img th:src="@{/feedback/chart/urgency(from=${rangeStart}, to=${rangeEnd})}" alt="Urgency chart">
+                <div th:utext="${urgencyChartSvg}"></div>
                 <ul class="legend">
                     <li th:each="entry : ${dashboard.urgencyCounts}">
                         <span class="swatch" th:style="'background-color:' + ${urgencyColors[entry.key]}"></span>
@@ -203,10 +205,11 @@
 
             <label for="pageSize">Results per page:</label>
             <select id="pageSize" name="size" onchange="this.form.submit()">
-                <option th:each="n : ${#numbers.sequence(5, 100, 5)}"
-                        th:value="${n}"
-                        th:text="${n}"
-                        th:selected="${n == size}"></option>
+                <option value="5" th:selected="${size == 5}">5</option>
+                <option value="10" th:selected="${size == 10}">10</option>
+                <option value="25" th:selected="${size == 25}">25</option>
+                <option value="50" th:selected="${size == 50}">50</option>
+                <option value="100" th:selected="${size == 100}">100</option>
             </select>
         </form>
 

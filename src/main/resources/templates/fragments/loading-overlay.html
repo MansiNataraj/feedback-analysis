@@ -15,12 +15,34 @@
          you can't accidentally click the same button twice while the
          first click is still being processed.
 -->
+<!--
+    IMPORTANT: the <script> below must stay INSIDE this div (as a
+    child of it), not as a sibling after it. th:replace only copies
+    in whatever is INSIDE the element carrying "th:fragment" - so if
+    the script were outside this div, it would silently never be
+    included on any page at all, and none of the button-disabling /
+    spinner behaviour below would ever run.
+-->
 <div th:fragment="overlay" id="loadingOverlay" class="loading-overlay">
     <div class="spinner"></div>
-</div>
 
 <script>
+    // Keeps track of the "auto-hide after a download" timer (see
+    // hideLoadingOverlayTimeoutId below), so a leftover timer from a
+    // PREVIOUS download can't fire later and hide the overlay while
+    // we're now waiting on something else entirely (e.g. navigating
+    // to the Analytics page right after exporting a CSV).
+    var hideLoadingOverlayTimeoutId = null;
+
     function showLoadingOverlay() {
+        // Cancel any pending "hide the overlay after a download"
+        // timer from an earlier action - we're starting a brand new
+        // action now, so that old timer no longer applies.
+        if (hideLoadingOverlayTimeoutId) {
+            clearTimeout(hideLoadingOverlayTimeoutId);
+            hideLoadingOverlayTimeoutId = null;
+        }
+
         document.getElementById("loadingOverlay").classList.add("visible");
 
         // On top of the overlay blocking clicks visually, also disable
@@ -28,17 +50,68 @@
         // from clicking "Start Analysis" (or any other button/select)
         // a second time while the first request is still being
         // processed, which could otherwise send duplicate requests and
-        // overload the server.
+        // overload the server. Disabling a button is also what makes
+        // it turn grey - see the "button:disabled" rule in style.css.
         document.querySelectorAll("button, select").forEach(function (el) {
             el.disabled = true;
         });
+    }
+
+    // The opposite of showLoadingOverlay() - hides the overlay again
+    // and turns every button/select back on. Normally we never need
+    // this: submitting a form or clicking a link takes you to a brand
+    // new page, and that new page starts fresh with everything back
+    // to normal automatically. The one case where we DO need this is
+    // file downloads (see the "download-form" handling below), since
+    // downloading a file does NOT take you to a new page - you stay
+    // right where you are, so nothing else would ever turn the
+    // overlay back off.
+    function hideLoadingOverlay() {
+        document.getElementById("loadingOverlay").classList.remove("visible");
+        document.querySelectorAll("button, select").forEach(function (el) {
+            el.disabled = false;
+        });
+        document.querySelectorAll(".btn-spinner").forEach(function (spinner) {
+            spinner.remove();
+        });
+    }
+
+    // Puts a small spinning circle inside a button (see the
+    // ".btn-spinner" rule in style.css for what it looks like). We
+    // only add it to the ONE button that was actually clicked, so
+    // it's obvious which action is running.
+    function addSpinnerToButton(button) {
+        var spinner = document.createElement("span");
+        spinner.className = "btn-spinner";
+        button.prepend(spinner);
     }
 
     // Every <form> on the page (uploading a CSV, submitting feedback,
     // starting analysis, changing the date filter or page size, etc.)
     // shows the overlay the moment it's submitted.
     document.querySelectorAll("form").forEach(function (form) {
-        form.addEventListener("submit", showLoadingOverlay);
+        form.addEventListener("submit", function (event) {
+            showLoadingOverlay();
+
+            // "event.submitter" is a built-in browser feature that
+            // tells us exactly which button was clicked to submit
+            // this form (useful when a form has more than one
+            // button). We add the spinner to just that button.
+            if (event.submitter) {
+                addSpinnerToButton(event.submitter);
+            }
+
+            // Forms marked with the "download-form" class (see
+            // unprocessed-tickets.html) trigger a file download
+            // instead of loading a new page, so the page you're on
+            // never unloads. Since nothing else will ever hide the
+            // overlay in that case, we do it ourselves after a short
+            // delay - just enough time for the browser to start
+            // saving the file.
+            if (form.classList.contains("download-form")) {
+                hideLoadingOverlayTimeoutId = setTimeout(hideLoadingOverlay, 1000);
+            }
+        });
     });
 
     // Every plain link that goes to another page on this same site
@@ -52,6 +125,8 @@
         });
     });
 </script>
+
+</div>
 
 </body>
 </html>

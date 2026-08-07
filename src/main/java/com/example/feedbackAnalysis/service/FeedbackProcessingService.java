@@ -20,9 +20,15 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class FeedbackProcessingService {
 
-    private FeedbackService feedbackService;
-    private FeedbackAnalysisService feedbackAnalysisService;
-    private OpenAiService openAiService;
+    private final FeedbackService feedbackService;
+    private final FeedbackAnalysisService feedbackAnalysisService;
+    private final OpenAiService openAiService;
+
+    // How many feedback rows go into a single AI request at once - see
+    // application.properties ("feedback.processing.batch-size"). If
+    // that property isn't set, this defaults to 10.
+    @Value("${feedback.processing.batch-size:10}")
+    private int batchSize;
 
     public FeedbackProcessingService(FeedbackAnalysisService feedbackAnalysisService,FeedbackService feedbackService,OpenAiService openAiService){
         this.feedbackAnalysisService=feedbackAnalysisService;
@@ -62,10 +68,6 @@ public class FeedbackProcessingService {
             feedbackAnalysisService.saveFeedbackAnalysis(analysis);
         }
     }
-
-
-    @Value("${feedback.processing.batch-size:10}")
-    private int batchSize;
 
     /**
      * Grabs up to {@code batchSize} unprocessed feedback rows. If

@@ -129,9 +129,6 @@ button:disabled {
     margin-bottom: 20px;
 }
 
-/* The only <img> tags in this app are the pie chart pictures - see
-   the ".chart-box img" rule further down for how those are styled. */
-
 .text-muted {
     color: var(--text-muted);
 }
@@ -217,22 +214,6 @@ button:disabled {
 }
 
 /* ============================================================
-   SUBMIT PAGE - the two submission cards side by side
-   ============================================================ */
-
-.submit-row {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
-}
-
-.submit-row .card {
-    flex: 1;
-    min-width: 280px;
-}
-
-/* ============================================================
    ANALYTICS PAGE - date filter row
    ============================================================ */
 
@@ -304,11 +285,11 @@ button:disabled {
     text-align: center;
 }
 
-/* The chart PNG itself has no background color at all (see
-   PieChartService.java - it's drawn as a transparent image), so it
-   just blends straight into the dark card behind it - no separate
-   white box around it. */
-.chart-box img {
+/* The chart itself has no background color at all (see
+   PieChartService.java - it's inline SVG with a transparent
+   background), so it just blends straight into the dark card behind
+   it - no separate white box around it. */
+.chart-box svg {
     background: none;
     border: none;
     padding: 0;
@@ -457,6 +438,22 @@ button:disabled {
     }
 }
 
+/* A smaller version of the spinner above, made to sit INSIDE a
+   button (e.g. "Start Analysis") instead of filling the whole
+   screen. JavaScript adds this as a tiny <span> inside the button
+   the moment it's clicked - see fragments/loading-overlay.html. */
+.btn-spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.4);
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
 /* Pushed to the bottom of the sidebar (the sidebar is a flex column,
    so margin-top: auto shoves this one link all the way down). */
 .sidebar-back-link {
@@ -562,7 +559,6 @@ button:disabled {
         max-width: 100%;
     }
 
-    .submit-row,
     .chart-row {
         flex-direction: column;
     }
