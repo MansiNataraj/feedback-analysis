@@ -15,7 +15,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Build (compile and package)
+      - name: Build and run unit tests
         run: |
           chmod +x mvnw
-          ./mvnw -B -DskipTests package
+          # the full-context test needs a live PostgreSQL database and OpenAI key, so run the unit tests only
+          ./mvnw -B verify -Dtest='!FeedbackAnalysisApplicationTests' -Dsurefire.failIfNoSpecifiedTests=false
