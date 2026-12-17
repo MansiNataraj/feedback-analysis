@@ -1,5 +1,7 @@
 # Feedback Analysis
 
+[![CI](https://github.com/MansiNataraj/feedback-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/MansiNataraj/feedback-analysis/actions/workflows/ci.yml)
+
 Turns a pile of customer feedback into a dashboard. Messages (typed in or uploaded as CSV) are classified by OpenAI for **category, sentiment, urgency and theme**, then summarised for a chosen date range.
 
 ## Features
